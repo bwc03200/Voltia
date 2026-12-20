@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d7a58">
+<meta name="theme-color" content="#0099FF">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Voltia">
@@ -17,26 +17,26 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Plan : fond gris-vert très clair, encre vert-nuit, accent émeraude profond avec un dégradé vers un vert plus vif, ambre pour l'attention, rouge pour l'arrêt. Une colonne de 480 px, onglets en bas. */
+/* Plan : fond bleu très clair, blanc nuage #FDFDFE, accent bleu ciel #0099FF, ambre pour l'attention, rouge ambré #F92204 pour l'arrêt. Une colonne de 480 px, onglets en bas. */
 :root{
-  --bg:#eef3ef; --card:#ffffff; --ink:#13241d; --muted:#5d6e66; --line:#dde5df;
-  --accent:#0d7a58; --accent2:#1fae80; --accent-ink:#ffffff; --accent-soft:#dff2ea;
-  --warn:#a85d00; --warn-soft:#fbeed8; --stop:#b3261e; --stop-soft:#fbe4e1;
-  --shadow:0 1px 2px rgb(19 36 29 / .06),0 6px 20px -8px rgb(19 36 29 / .14);
-  --glow:rgb(13 122 88 / .28);
+  --bg:#eaf2fa; --card:#FDFDFE; --ink:#0f1b2a; --muted:#566879; --line:#d6e2ee;
+  --accent:#0086DC; --accent2:#0099FF; --accent-ink:#FDFDFE; --accent-soft:#d9edff;
+  --warn:#a85d00; --warn-soft:#fbeed8; --stop:#F92204; --stop-soft:#fde3df;
+  --shadow:0 1px 2px rgb(15 27 42 / .06),0 6px 20px -8px rgb(15 27 42 / .14);
+  --glow:rgb(0 153 255 / .28);
   --font-display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
   --font-body:'Figtree','Segoe UI',system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0b1310; --card:#15211c; --ink:#e8f1ec; --muted:#93a79c; --line:#25362f;
-  --accent:#3fcf9d; --accent2:#8cf0c9; --accent-ink:#06261b; --accent-soft:#183a2f;
-  --warn:#f0b35a; --warn-soft:#3a2b12; --stop:#ff8f86; --stop-soft:#3d1a18;
-  --shadow:0 1px 2px rgb(0 0 0 / .3),0 8px 24px -10px rgb(0 0 0 / .6);--glow:rgb(63 207 157 / .25);color-scheme:dark}}
+  --bg:#0a121b; --card:#121d2a; --ink:#e9f1f8; --muted:#93a6b8; --line:#223245;
+  --accent:#4db8ff; --accent2:#99d6ff; --accent-ink:#04213a; --accent-soft:#12304a;
+  --warn:#f0b35a; --warn-soft:#3a2b12; --stop:#ff7a66; --stop-soft:#3d1a15;
+  --shadow:0 1px 2px rgb(0 0 0 / .3),0 8px 24px -10px rgb(0 0 0 / .6);--glow:rgb(77 184 255 / .25);color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0b1310; --card:#15211c; --ink:#e8f1ec; --muted:#93a79c; --line:#25362f;
-  --accent:#3fcf9d; --accent2:#8cf0c9; --accent-ink:#06261b; --accent-soft:#183a2f;
-  --warn:#f0b35a; --warn-soft:#3a2b12; --stop:#ff8f86; --stop-soft:#3d1a18;
-  --shadow:0 1px 2px rgb(0 0 0 / .3),0 8px 24px -10px rgb(0 0 0 / .6);--glow:rgb(63 207 157 / .25);color-scheme:dark}
+  --bg:#0a121b; --card:#121d2a; --ink:#e9f1f8; --muted:#93a6b8; --line:#223245;
+  --accent:#4db8ff; --accent2:#99d6ff; --accent-ink:#04213a; --accent-soft:#12304a;
+  --warn:#f0b35a; --warn-soft:#3a2b12; --stop:#ff7a66; --stop-soft:#3d1a15;
+  --shadow:0 1px 2px rgb(0 0 0 / .3),0 8px 24px -10px rgb(0 0 0 / .6);--glow:rgb(77 184 255 / .25);color-scheme:dark}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.4;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
