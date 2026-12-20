@@ -16,3 +16,7 @@ Un seul fichier, sans build : ouvrir `index.html` dans un navigateur.
 ## Déploiement GitHub Pages
 
 Dans le dépôt : Settings, Pages, Source = « GitHub Actions ».
+
+## En ligne
+
+https://bwc03200.github.io/voltia/
