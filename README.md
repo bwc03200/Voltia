@@ -1,6 +1,6 @@
-# Ma borne de recharge
+# Voltia
 
-Application mobile de pilotage d'une borne de recharge (véhicule électrique ou hybride rechargeable) : démarrer ou arrêter la charge, régler l'intensité, heures creuses, historique des séances et coût estimé.
+Voltia est une application mobile de pilotage d'une borne de recharge (véhicule électrique ou hybride rechargeable) : démarrer ou arrêter la charge, régler l'intensité, heures creuses, historique des séances et coût estimé.
 
 > Données de démonstration : rien n'est envoyé à une vraie borne.
 
