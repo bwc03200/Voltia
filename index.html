@@ -215,6 +215,14 @@ const RK={url:'voltia-relay',key:'voltia-key',on:'voltia-live'};
 const DEF_URL='https://bntsjksmohhiyqerbbaf.supabase.co/functions/v1/borne';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const LIVE={on:false,data:null,err:'',ok:false,t:null,sig:'',lastOn:false};
+let KD='';
+async function calcKD(){
+  try{const k=ls.get(RK.key);if(!k){KD='';return}
+    const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k));
+    KD=[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,8);
+  }catch(e){KD=''}
+  const e=document.getElementById('kd');if(e)e.textContent='Empreinte de la clé : '+(KD||'—');
+}
 const relayURL=()=>ls.get(RK.url)||DEF_URL;
 const hasKey=()=>!!ls.get(RK.key);
 async function relay(action,extra){
@@ -384,6 +392,7 @@ function setHTML(){
       <div style="width:150px"><input class="field" id="vkey" type="password" autocomplete="off" placeholder="${lk?'••••••••••••':'Clé'}" aria-label="Clé Voltia"></div></div>
     <div class="row"><div class="l"><b>Adresse du relais</b><span>Ne change pas sans raison</span></div></div>
     <input class="field" id="vurl" type="url" value="${relayURL()}" aria-label="Adresse du relais" style="margin-top:6px;font-size:12px">
+    <p class="note num" id="kd">Empreinte de la clé : ${KD||'—'}</p>
     <p class="note">La clé reste sur ce téléphone. Les identifiants Tuya, eux, ne quittent jamais le relais.</p>
   </section>
   <section class="card">
@@ -465,7 +474,7 @@ document.addEventListener('change',e=>{
   else if(t.id==='tariff'){const n=parseFloat(String(t.value).replace(',','.'));if(n>=0)S.tariff=n;render()}
   else if(t.id==='talert'){S.tempAlert=t.checked;persist()}
   else if(t.id==='live'){if(t.checked){ls.set(RK.on,'1');startLive()}else{ls.set(RK.on,'0');stopLive()}render()}
-  else if(t.id==='vkey'){const k=t.value.trim();if(k){ls.set(RK.key,k);t.value='';ls.set(RK.on,'1');startLive()}render()}
+  else if(t.id==='vkey'){const k=t.value.trim();if(k){ls.set(RK.key,k);calcKD();t.value='';ls.set(RK.on,'1');startLive()}render()}
   else if(t.id==='vurl'){const u=t.value.trim();if(/^https:\/\//.test(u)){ls.set(RK.url,u)}else{ls.del(RK.url)}if(LIVE.on)startLive();render()}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('sheet-root').innerHTML=''});
@@ -479,6 +488,7 @@ function boot(d){
   render();
   let n=0;
   setInterval(()=>{if(S.charging){S.elapsed+=1;if(!LIVE.on)S.energy+=kw()/3600}live();if(++n%5===0)persist()},1000);
+  calcKD();
   if(ls.get(RK.on)==='1'&&hasKey())startLive();
 }
 if(hot&&hot.ready)hot.ready(boot);else boot();
