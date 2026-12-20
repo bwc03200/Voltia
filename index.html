@@ -290,7 +290,8 @@ async function enablePush(){
     const reg=await navigator.serviceWorker.ready;
     const k=await relay('push_key');
     let sub=await reg.pushManager.getSubscription();
-    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k.key)});
+    if(sub){try{await sub.unsubscribe()}catch(e){}sub=null}
+    sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k.key)});
     await relay('push_subscribe',{sub:sub.toJSON()});
     S.push=true;persist();
     if(S.charging)syncWatch(true);
@@ -576,7 +577,7 @@ function setHTML(){
     <div class="row"><div class="l"><b>Température trop haute</b><span>Prévient et réduit le courant au-delà de 60 °C</span></div>
       <label class="sw"><input type="checkbox" id="talert" ${S.tempAlert?'checked':''} aria-label="Alerte de température"><i></i></label></div>
   </section>
-  <p class="note num" style="text-align:center">Voltia · version 17</p>
+  <p class="note num" style="text-align:center">Voltia · version 18</p>
   <section class="card">
     <button class="btn2" data-act="tech" aria-expanded="${S.tech}"><span>Détails techniques</span><span aria-hidden="true">${S.tech?'−':'+'}</span></button>
     ${S.tech?`<dl class="tech">
