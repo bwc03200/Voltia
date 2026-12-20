@@ -54,6 +54,8 @@ h1,h2,h3{text-wrap:balance}
   #app{height:min(900px,100%);margin-top:max(0px,calc((100% - 900px)/2));border-radius:32px;overflow:hidden;box-shadow:0 30px 80px -30px rgb(0 0 0 / .35);border:1px solid var(--line)}
 }
 .top{padding:calc(14px + env(safe-area-inset-top)) 20px 10px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(var(--bg) 70%,transparent)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{width:40px;height:40px;border-radius:12px;box-shadow:0 4px 12px -4px rgb(0 0 0 / .35);flex:none}
 .top h1{font-family:var(--font-display);font-weight:700;font-size:26px;letter-spacing:-.02em}
 .online{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--accent);font-weight:600;background:var(--accent-soft);padding:6px 12px 6px 10px;border-radius:99px;white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 var(--glow);animation:ping 2.4s ease-out infinite}
@@ -73,7 +75,7 @@ h1,h2,h3{text-wrap:balance}
 </style>
 <div id="app">
   <header class="top">
-    <h1 id="title">Voltia</h1>
+    <div class="brand"><img class="logo" src="icons/logo-mark.png" alt="" width="40" height="40"><h1 id="title">Voltia</h1></div>
     <div class="online"><span class="dot"></span>Borne en ligne</div>
   </header>
   <main id="view"></main>
