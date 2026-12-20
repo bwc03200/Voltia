@@ -389,7 +389,7 @@ function setHTML(){
     <div class="row"><div class="l"><b>Pilotage en direct</b><span>${st}</span></div>
       <label class="sw"><input type="checkbox" id="live" ${LIVE.on?'checked':''} ${lk?'':'disabled'} aria-label="Activer le pilotage en direct"><i></i></label></div>
     <div class="row"><div class="l"><b>Clé Voltia</b><span>${lk?'Enregistrée sur cet appareil':'À saisir une fois (le mot de passe choisi dans Supabase)'}</span></div>
-      <div style="width:150px"><input class="field" id="vkey" type="password" autocomplete="off" placeholder="${lk?'••••••••••••':'Clé'}" aria-label="Clé Voltia"></div></div>
+      <div style="width:150px"><input class="field" id="vkey" name="voltia-cle" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" style="-webkit-text-security:disc" placeholder="${lk?'Remplacer la clé':'Clé'}" aria-label="Clé Voltia"></div></div>
     <div class="row"><div class="l"><b>Adresse du relais</b><span>Ne change pas sans raison</span></div></div>
     <input class="field" id="vurl" type="url" value="${relayURL()}" aria-label="Adresse du relais" style="margin-top:6px;font-size:12px">
     <p class="note num" id="kd">Empreinte de la clé : ${KD||'—'}</p>
@@ -474,7 +474,7 @@ document.addEventListener('change',e=>{
   else if(t.id==='tariff'){const n=parseFloat(String(t.value).replace(',','.'));if(n>=0)S.tariff=n;render()}
   else if(t.id==='talert'){S.tempAlert=t.checked;persist()}
   else if(t.id==='live'){if(t.checked){ls.set(RK.on,'1');startLive()}else{ls.set(RK.on,'0');stopLive()}render()}
-  else if(t.id==='vkey'){const k=t.value.trim();if(k){ls.set(RK.key,k);calcKD();t.value='';ls.set(RK.on,'1');startLive()}render()}
+  else if(t.id==='vkey'){const k=t.value.replace(/\s+/g,'');if(k){ls.set(RK.key,k);calcKD();t.value='';ls.set(RK.on,'1');startLive()}render()}
   else if(t.id==='vurl'){const u=t.value.trim();if(/^https:\/\//.test(u)){ls.set(RK.url,u)}else{ls.del(RK.url)}if(LIVE.on)startLive();render()}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('sheet-root').innerHTML=''});
