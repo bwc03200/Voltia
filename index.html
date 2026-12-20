@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0099FF">
+<meta name="theme-color" content="#C6FB00">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Voltia">
@@ -17,32 +17,32 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Plan : fond bleu très clair, blanc nuage #FDFDFE, accent bleu ciel #0099FF, ambre pour l'attention, rouge ambré #F92204 pour l'arrêt. Une colonne de 480 px, onglets en bas. */
+/* Plan : fond blanc cassé, blanc neige #FDFDFF, accent jaune punk #C6FB00, ambre pour l'attention, rouge orangé #F42902 pour l'arrêt. Une colonne de 480 px, onglets en bas. */
 :root{
-  --bg:#eaf2fa; --card:#FDFDFE; --ink:#0f1b2a; --muted:#566879; --line:#d6e2ee;
-  --accent:#0086DC; --accent2:#0099FF; --accent-ink:#FDFDFE; --accent-soft:#d9edff;
-  --warn:#a85d00; --warn-soft:#fbeed8; --stop:#F92204; --stop-soft:#fde3df;
-  --shadow:0 1px 2px rgb(15 27 42 / .06),0 6px 20px -8px rgb(15 27 42 / .14);
-  --glow:rgb(0 153 255 / .28);
+  --bg:#f3f5ea; --card:#FDFDFF; --ink:#14170a; --muted:#5c6247; --line:#dfe3cf;
+  --accent:#A5D600; --accent2:#C6FB00; --accent-text:#4d6300; --accent-ink:#14170a; --accent-soft:#eef9c2;
+  --warn:#a85d00; --warn-soft:#fbeed8; --stop:#F42902; --stop-soft:#fde4df;
+  --shadow:0 1px 2px rgb(20 23 10 / .06),0 6px 20px -8px rgb(20 23 10 / .14);
+  --glow:rgb(198 251 0 / .35);
   --font-display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
   --font-body:'Figtree','Segoe UI',system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0a121b; --card:#121d2a; --ink:#e9f1f8; --muted:#93a6b8; --line:#223245;
-  --accent:#4db8ff; --accent2:#99d6ff; --accent-ink:#04213a; --accent-soft:#12304a;
-  --warn:#f0b35a; --warn-soft:#3a2b12; --stop:#ff7a66; --stop-soft:#3d1a15;
-  --shadow:0 1px 2px rgb(0 0 0 / .3),0 8px 24px -10px rgb(0 0 0 / .6);--glow:rgb(77 184 255 / .25);color-scheme:dark}}
+  --bg:#0e1007; --card:#171a0d; --ink:#FDFDFF; --muted:#a3a98f; --line:#2a2f1a;
+  --accent:#C6FB00; --accent2:#E2FF73; --accent-text:#C6FB00; --accent-ink:#14170a; --accent-soft:#273108;
+  --warn:#f0b35a; --warn-soft:#3a2b12; --stop:#ff6a4d; --stop-soft:#3a140c;
+  --shadow:0 1px 2px rgb(0 0 0 / .3),0 8px 24px -10px rgb(0 0 0 / .6);--glow:rgb(198 251 0 / .22);color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0a121b; --card:#121d2a; --ink:#e9f1f8; --muted:#93a6b8; --line:#223245;
-  --accent:#4db8ff; --accent2:#99d6ff; --accent-ink:#04213a; --accent-soft:#12304a;
-  --warn:#f0b35a; --warn-soft:#3a2b12; --stop:#ff7a66; --stop-soft:#3d1a15;
-  --shadow:0 1px 2px rgb(0 0 0 / .3),0 8px 24px -10px rgb(0 0 0 / .6);--glow:rgb(77 184 255 / .25);color-scheme:dark}
+  --bg:#0e1007; --card:#171a0d; --ink:#FDFDFF; --muted:#a3a98f; --line:#2a2f1a;
+  --accent:#C6FB00; --accent2:#E2FF73; --accent-text:#C6FB00; --accent-ink:#14170a; --accent-soft:#273108;
+  --warn:#f0b35a; --warn-soft:#3a2b12; --stop:#ff6a4d; --stop-soft:#3a140c;
+  --shadow:0 1px 2px rgb(0 0 0 / .3),0 8px 24px -10px rgb(0 0 0 / .6);--glow:rgb(198 251 0 / .22);color-scheme:dark}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.4;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
 button,input{font:inherit;color:inherit}
 h1,h2,h3{text-wrap:balance}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+:focus-visible{outline:3px solid var(--accent-text);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -57,7 +57,7 @@ h1,h2,h3{text-wrap:balance}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .logo{width:40px;height:40px;border-radius:12px;box-shadow:0 4px 12px -4px rgb(0 0 0 / .35);flex:none}
 .top h1{font-family:var(--font-display);font-weight:700;font-size:26px;letter-spacing:-.02em}
-.online{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--accent);font-weight:600;background:var(--accent-soft);padding:6px 12px 6px 10px;border-radius:99px;white-space:nowrap}
+.online{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--accent-text);font-weight:600;background:var(--accent-soft);padding:6px 12px 6px 10px;border-radius:99px;white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 var(--glow);animation:ping 2.4s ease-out infinite}
 @keyframes ping{70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
 #view{flex:1;overflow-y:auto;padding:6px 16px 28px;display:flex;flex-direction:column;gap:14px;min-width:0;scroll-behavior:smooth}
@@ -67,7 +67,7 @@ h1,h2,h3{text-wrap:balance}
 #view.enter>*:nth-child(n+6){animation-delay:.2s}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 .demo{font-size:12.5px;color:var(--muted);background:transparent;border:1px dashed var(--line);border-radius:12px;padding:8px 12px;display:flex;gap:8px;align-items:flex-start}
-.live-ok{color:var(--ink);border-style:solid;border-color:var(--accent)}
+.live-ok{color:var(--ink);border-style:solid;border-color:var(--accent-text)}
 .demo::before{content:"i";flex:none;width:16px;height:16px;border-radius:50%;background:var(--line);color:var(--muted);font-weight:700;font-size:11px;display:grid;place-items:center;margin-top:1px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow)}
 .card h2{font-family:var(--font-display);font-size:17px;font-weight:700;margin-bottom:12px;letter-spacing:-.01em}
@@ -96,7 +96,7 @@ h1,h2,h3{text-wrap:balance}
 .ring-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .kw{font-family:var(--font-display);font-weight:700;font-size:60px;letter-spacing:-.04em;line-height:1}
 .unit{font-size:15px;color:var(--muted);font-weight:600;margin-top:4px;letter-spacing:.08em;text-transform:uppercase}
-.pill{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;padding:6px 14px;border-radius:99px;background:var(--accent-soft);color:var(--accent);margin-top:10px}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;padding:6px 14px;border-radius:99px;background:var(--accent-soft);color:var(--accent-text);margin-top:10px}
 .pill.idle{background:var(--line);color:var(--muted)}
 .pill.warn{background:var(--warn-soft);color:var(--warn)}
 .pulse{width:8px;height:8px;border-radius:50%;background:currentColor;animation:pl 1.6s ease-in-out infinite}
@@ -113,9 +113,9 @@ h1,h2,h3{text-wrap:balance}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--bg);padding:4px;border-radius:16px}
 .seg button{border:0;background:transparent;border-radius:12px;padding:10px 4px;cursor:pointer;font-weight:600;font-size:14.5px;color:var(--muted);line-height:1.2;transition:background .2s,color .2s,box-shadow .2s}
 .seg button small{display:block;font-weight:500;font-size:12px;opacity:.85}
-.seg button[aria-pressed="true"]{background:var(--card);color:var(--accent);box-shadow:0 1px 3px rgb(0 0 0 / .14)}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--accent-text);box-shadow:0 1px 3px rgb(0 0 0 / .14)}
 .stepper{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
-.stepper button{width:54px;height:54px;border-radius:18px;border:1px solid var(--line);background:var(--card);font-size:26px;cursor:pointer;line-height:1;color:var(--accent);transition:transform .1s,background .2s}
+.stepper button{width:54px;height:54px;border-radius:18px;border:1px solid var(--line);background:var(--card);font-size:26px;cursor:pointer;line-height:1;color:var(--accent-text);transition:transform .1s,background .2s}
 .stepper button:active:not(:disabled){transform:scale(.92);background:var(--accent-soft)}
 .stepper button:disabled{opacity:.35;cursor:default}
 .amps{text-align:center}
@@ -134,7 +134,7 @@ h1,h2,h3{text-wrap:balance}
 .sw i::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0 / .3);transition:transform .25s cubic-bezier(.3,.8,.3,1.2)}
 .sw input:checked+i{background:var(--accent)}
 .sw input:checked+i::after{transform:translateX(22px)}
-.sw input:focus-visible+i{outline:3px solid var(--accent);outline-offset:2px}
+.sw input:focus-visible+i{outline:3px solid var(--accent-text);outline-offset:2px}
 .times{display:flex;gap:10px;margin-top:14px;align-items:center}
 .times label{flex:1;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
 .field{border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:11px 12px;font-size:17px;font-weight:600;width:100%}
@@ -145,7 +145,7 @@ h1,h2,h3{text-wrap:balance}
 #tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
 #tabs button{border:0;background:transparent;padding:8px 4px 7px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:12.5px;font-weight:600;cursor:pointer;border-radius:16px;transition:background .2s,color .2s}
 #tabs button svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-#tabs button[aria-current="page"]{color:var(--accent);background:var(--accent-soft)}
+#tabs button[aria-current="page"]{color:var(--accent-text);background:var(--accent-soft)}
 .day{font-family:var(--font-display);font-weight:700;font-size:16px;margin:6px 4px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .day span{font-family:var(--font-body);font-weight:500;font-size:13px;color:var(--muted);text-align:right}
 .sess{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
@@ -154,7 +154,7 @@ h1,h2,h3{text-wrap:balance}
 .sess b{font-weight:600;font-variant-numeric:tabular-nums}
 .sess .e{font-family:var(--font-display);font-weight:700;font-size:19px;text-align:right}
 .sess small{color:var(--muted);font-size:13.5px}
-.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent);margin-left:6px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent-text);margin-left:6px}
 .tag.o{background:var(--line);color:var(--muted)}
 .bars{display:flex;align-items:flex-end;gap:14px;height:150px;padding:8px 4px 0;border-bottom:1px solid var(--line)}
 .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%}
@@ -367,7 +367,7 @@ function chartHTML(){
   const m=Math.round(tEnd/60);
   return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Puissance en kW et batterie estimée en pourcentage depuis le début de la charge" style="width:100%;height:auto;display:block">'+g+kt+
    '<polyline points="'+pl+'" fill="none" stroke="var(--warn)" stroke-width="2" stroke-dasharray="5 3" stroke-linejoin="round"/>'+
-   '<polyline points="'+kl+'" fill="none" stroke="var(--accent2)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+
+   '<polyline points="'+kl+'" fill="none" stroke="var(--accent-text)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+
    '<text x="'+L+'" y="'+(H-5)+'" font-size="9" fill="var(--muted)">début</text><text x="'+(W-R)+'" y="'+(H-5)+'" font-size="9" text-anchor="end" fill="var(--muted)">'+(m>=60?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'):m+' min')+'</text></svg>';
 }
 function bannerHTML(){
@@ -386,7 +386,7 @@ function homeHTML(){
   ${bannerHTML()}
   <section class="card hero" aria-label="Charge en cours">
     <div class="ring ${S.charging?'':'off'}">
-      <svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent2)"/></linearGradient></defs><circle class="track" cx="100" cy="100" r="88" fill="none" stroke-width="14"/><circle id="arc" class="arc" cx="100" cy="100" r="88" fill="none" stroke-width="14" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-frac)).toFixed(1)}"/></svg>
+      <svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent-text)"/><stop offset="1" stop-color="var(--accent2)"/></linearGradient></defs><circle class="track" cx="100" cy="100" r="88" fill="none" stroke-width="14"/><circle id="arc" class="arc" cx="100" cy="100" r="88" fill="none" stroke-width="14" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-frac)).toFixed(1)}"/></svg>
       <div class="ring-c"><div class="kw num" id="kw">${nf(p,1)}</div><div class="unit">kW</div></div>
     </div>
     ${state}
@@ -401,7 +401,7 @@ function homeHTML(){
   <section class="card" aria-labelledby="h-chart">
     <h2 id="h-chart">Évolution de la charge</h2>
     <div class="row"><div class="l"><b class="num" id="pct" style="font-size:22px">≈ ${Math.round(estPct())} %</b><span>Batterie estimée</span></div>
-      <div class="r num" style="font-size:13px;text-align:right"><span style="color:var(--accent2)">━</span> puissance (kW)<br><span style="color:var(--warn)">╌</span> batterie (%)</div></div>
+      <div class="r num" style="font-size:13px;text-align:right"><span style="color:var(--accent-text)">━</span> puissance (kW)<br><span style="color:var(--warn)">╌</span> batterie (%)</div></div>
     <div id="chart" style="margin-top:8px">${chartHTML()}</div>
     <div class="row"><div class="l"><b>Batterie au branchement</b><span>À régler à chaque charge, en %</span></div>
       <div style="width:90px"><input class="field num" id="pct0" type="number" inputmode="numeric" min="0" max="100" step="1" value="${S.pct0}" aria-label="Niveau de batterie au branchement en pourcentage"></div></div>
