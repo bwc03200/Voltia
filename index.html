@@ -414,7 +414,7 @@ function setHTML(){
       <dt>Tension</dt><dd>${V} V</dd>
       <dt>Énergie de la séance</dt><dd id="s-e">${nf(S.energy)} kWh</dd>
       <dt>Température</dt><dd>${tempNow()} °C</dd>
-      <dt>Version</dt><dd>SS_V1.0.2</dd></dl>`:''}
+      <dt>Version</dt><dd>SS_V1.0.2</dd>${liveOn()?`<dt>Source de la puissance</dt><dd>${LIVE.data.phaseFrom||'aucune'}</dd><dt>Données reçues</dt><dd style="font-size:11px;word-break:break-all">${(LIVE.data.codes||[]).join(', ')}</dd>`:''}</dl>`:''}
   </section>`;
 }
 
