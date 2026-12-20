@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d7a58">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Ma borne de recharge</title>
+<meta name="description" content="Application mobile de pilotage d'une borne de recharge : démarrer ou arrêter la charge, régler l'intensité, heures creuses, historique et coût. Données de démonstration.">
+<meta name="claude:search" content="Application mobile de pilotage d'une borne de recharge pour véhicule électrique ou hybride rechargeable. On démarre ou arrête la charge, on règle l'intensité en ampères, on programme les heures creuses et on consulte l'historique des séances et le coût. Interface claire en trois onglets, version simplifiée d'une appli Tuya de borne. Données de démonstration.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plan : fond gris-vert très clair, encre vert-nuit, accent émeraude profond avec un dégradé vers un vert plus vif, ambre pour l'attention, rouge pour l'arrêt. Une colonne de 480 px, onglets en bas. */
+:root{
+  --bg:#eef3ef; --card:#ffffff; --ink:#13241d; --muted:#5d6e66; --line:#dde5df;
+  --accent:#0d7a58; --accent2:#1fae80; --accent-ink:#ffffff; --accent-soft:#dff2ea;
+  --warn:#a85d00; --warn-soft:#fbeed8; --stop:#b3261e; --stop-soft:#fbe4e1;
+  --shadow:0 1px 2px rgb(19 36 29 / .06),0 6px 20px -8px rgb(19 36 29 / .14);
+  --glow:rgb(13 122 88 / .28);
+  --font-display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
+  --font-body:'Figtree','Segoe UI',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b1310; --card:#15211c; --ink:#e8f1ec; --muted:#93a79c; --line:#25362f;
+  --accent:#3fcf9d; --accent2:#8cf0c9; --accent-ink:#06261b; --accent-soft:#183a2f;
+  --warn:#f0b35a; --warn-soft:#3a2b12; --stop:#ff8f86; --stop-soft:#3d1a18;
+  --shadow:0 1px 2px rgb(0 0 0 / .3),0 8px 24px -10px rgb(0 0 0 / .6);--glow:rgb(63 207 157 / .25);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b1310; --card:#15211c; --ink:#e8f1ec; --muted:#93a79c; --line:#25362f;
+  --accent:#3fcf9d; --accent2:#8cf0c9; --accent-ink:#06261b; --accent-soft:#183a2f;
+  --warn:#f0b35a; --warn-soft:#3a2b12; --stop:#ff8f86; --stop-soft:#3d1a18;
+  --shadow:0 1px 2px rgb(0 0 0 / .3),0 8px 24px -10px rgb(0 0 0 / .6);--glow:rgb(63 207 157 / .25);color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.4;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+h1,h2,h3{text-wrap:balance}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{max-width:480px;margin:0 auto;height:100%;display:flex;flex-direction:column;position:relative;background:var(--bg)}
+@media (min-width:520px){
+  body{background:radial-gradient(1200px 600px at 50% -10%,var(--accent-soft),var(--bg))}
+  #app{height:min(900px,100%);margin-top:max(0px,calc((100% - 900px)/2));border-radius:32px;overflow:hidden;box-shadow:0 30px 80px -30px rgb(0 0 0 / .35);border:1px solid var(--line)}
+}
+.top{padding:calc(14px + env(safe-area-inset-top)) 20px 10px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(var(--bg) 70%,transparent)}
+.top h1{font-family:var(--font-display);font-weight:700;font-size:26px;letter-spacing:-.02em}
+.online{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--accent);font-weight:600;background:var(--accent-soft);padding:6px 12px 6px 10px;border-radius:99px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 var(--glow);animation:ping 2.4s ease-out infinite}
+@keyframes ping{70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+#view{flex:1;overflow-y:auto;padding:6px 16px 28px;display:flex;flex-direction:column;gap:14px;min-width:0;scroll-behavior:smooth}
+#view.enter>*{animation:rise .35s cubic-bezier(.2,.7,.2,1) both}
+#view.enter>*:nth-child(2){animation-delay:.04s}#view.enter>*:nth-child(3){animation-delay:.08s}
+#view.enter>*:nth-child(4){animation-delay:.12s}#view.enter>*:nth-child(5){animation-delay:.16s}
+#view.enter>*:nth-child(n+6){animation-delay:.2s}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.demo{font-size:12.5px;color:var(--muted);background:transparent;border:1px dashed var(--line);border-radius:12px;padding:8px 12px;display:flex;gap:8px;align-items:flex-start}
+.demo::before{content:"i";flex:none;width:16px;height:16px;border-radius:50%;background:var(--line);color:var(--muted);font-weight:700;font-size:11px;display:grid;place-items:center;margin-top:1px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow)}
+.card h2{font-family:var(--font-display);font-size:17px;font-weight:700;margin-bottom:12px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:14px}
+.num{font-variant-numeric:tabular-nums}
+</style>
+<div id="app">
+  <header class="top">
+    <h1 id="title">Ma borne</h1>
+    <div class="online"><span class="dot"></span>Borne en ligne</div>
+  </header>
+  <main id="view"></main>
+  <nav id="tabs" aria-label="Navigation"></nav>
+</div>
+<div id="sheet-root"></div>
+
+<style>
+.hero{display:flex;flex-direction:column;align-items:center;gap:6px;padding:24px 16px 18px;background:radial-gradient(120% 80% at 50% 0%,var(--accent-soft),var(--card) 70%)}
+.ring{position:relative;width:min(64vw,252px);aspect-ratio:1}
+.ring::before{content:"";position:absolute;inset:8%;border-radius:50%;background:radial-gradient(closest-side,var(--glow),transparent);opacity:.9;transition:opacity .6s}
+.ring.off::before{opacity:0}
+.ring svg{position:relative;width:100%;height:100%;transform:rotate(-90deg)}
+.ring .track{stroke:var(--line)}
+.ring .arc{stroke:url(#g);stroke-linecap:round;transition:stroke-dashoffset .8s cubic-bezier(.3,.7,.2,1)}
+.ring.off .arc{stroke:var(--muted)}
+.ring-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.kw{font-family:var(--font-display);font-weight:700;font-size:60px;letter-spacing:-.04em;line-height:1}
+.unit{font-size:15px;color:var(--muted);font-weight:600;margin-top:4px;letter-spacing:.08em;text-transform:uppercase}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;padding:6px 14px;border-radius:99px;background:var(--accent-soft);color:var(--accent);margin-top:10px}
+.pill.idle{background:var(--line);color:var(--muted)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pulse{width:8px;height:8px;border-radius:50%;background:currentColor;animation:pl 1.6s ease-in-out infinite}
+@keyframes pl{50%{opacity:.25}}
+.live{font-size:13.5px;color:var(--muted);font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;width:100%}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 6px;text-align:center}
+.stat b{display:block;font-family:var(--font-display);font-size:21px;font-weight:700;letter-spacing:-.01em}
+.stat span{font-size:12px;color:var(--muted);line-height:1.2;display:block;margin-top:2px}
+.cta{width:100%;min-height:60px;border:0;border-radius:20px;font-weight:600;font-size:18px;cursor:pointer;background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);box-shadow:0 10px 24px -10px var(--glow),0 2px 0 rgb(255 255 255 / .18) inset;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .12s,box-shadow .2s}
+.cta svg{width:22px;height:22px;fill:currentColor;flex:none}
+.cta.stop{background:var(--stop-soft);color:var(--stop);box-shadow:none;border:1px solid color-mix(in srgb,var(--stop) 25%,transparent)}
+.cta:active{transform:scale(.975)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--bg);padding:4px;border-radius:16px}
+.seg button{border:0;background:transparent;border-radius:12px;padding:10px 4px;cursor:pointer;font-weight:600;font-size:14.5px;color:var(--muted);line-height:1.2;transition:background .2s,color .2s,box-shadow .2s}
+.seg button small{display:block;font-weight:500;font-size:12px;opacity:.85}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--accent);box-shadow:0 1px 3px rgb(0 0 0 / .14)}
+.stepper{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.stepper button{width:54px;height:54px;border-radius:18px;border:1px solid var(--line);background:var(--card);font-size:26px;cursor:pointer;line-height:1;color:var(--accent);transition:transform .1s,background .2s}
+.stepper button:active:not(:disabled){transform:scale(.92);background:var(--accent-soft)}
+.stepper button:disabled{opacity:.35;cursor:default}
+.amps{text-align:center}
+.amps b{font-family:var(--font-display);font-size:38px;font-weight:700;letter-spacing:-.02em}
+.amps span{display:block;font-size:13.5px;color:var(--muted)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0;padding-bottom:0}
+.row:first-of-type{padding-top:0}
+.row .l{min-width:0}
+.row .l b{display:block;font-weight:600}
+.row .l span{font-size:13.5px;color:var(--muted)}
+.row .r{font-weight:600;text-align:right;white-space:nowrap}
+.sw{position:relative;width:54px;height:32px;flex:none}
+.sw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;margin:0}
+.sw i{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:background .25s}
+.sw i::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0 / .3);transition:transform .25s cubic-bezier(.3,.8,.3,1.2)}
+.sw input:checked+i{background:var(--accent)}
+.sw input:checked+i::after{transform:translateX(22px)}
+.sw input:focus-visible+i{outline:3px solid var(--accent);outline-offset:2px}
+.times{display:flex;gap:10px;margin-top:14px;align-items:center}
+.times label{flex:1;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.field{border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:11px 12px;font-size:17px;font-weight:600;width:100%}
+.note{font-size:13.5px;color:var(--muted);margin-top:12px}
+.note.warn{color:var(--warn)}
+</style>
+<style>
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+#tabs button{border:0;background:transparent;padding:8px 4px 7px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:12.5px;font-weight:600;cursor:pointer;border-radius:16px;transition:background .2s,color .2s}
+#tabs button svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#tabs button[aria-current="page"]{color:var(--accent);background:var(--accent-soft)}
+.day{font-family:var(--font-display);font-weight:700;font-size:16px;margin:6px 4px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.day span{font-family:var(--font-body);font-weight:500;font-size:13px;color:var(--muted);text-align:right}
+.sess{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.sess:first-child{padding-top:0}
+.sess:last-child{border-bottom:0;padding-bottom:0}
+.sess b{font-weight:600;font-variant-numeric:tabular-nums}
+.sess .e{font-family:var(--font-display);font-weight:700;font-size:19px;text-align:right}
+.sess small{color:var(--muted);font-size:13.5px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent);margin-left:6px}
+.tag.o{background:var(--line);color:var(--muted)}
+.bars{display:flex;align-items:flex-end;gap:14px;height:150px;padding:8px 4px 0;border-bottom:1px solid var(--line)}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%}
+.bar i{display:block;width:100%;max-width:64px;background:linear-gradient(var(--accent2),var(--accent));border-radius:12px 12px 4px 4px;min-height:4px;transition:height .6s cubic-bezier(.3,.7,.2,1)}
+.bar span{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.axis{display:flex;gap:14px;padding:6px 4px 0;font-size:13px;color:var(--muted)}
+.axis div{flex:1;text-align:center}
+.split{display:flex;height:14px;border-radius:99px;overflow:hidden;margin:10px 0 8px;background:var(--line)}
+.split i{display:block;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.split i+i{background:var(--muted)}
+.legend{display:flex;justify-content:space-between;font-size:14px}
+.big{font-family:var(--font-display);font-weight:700;font-size:38px;letter-spacing:-.03em;margin:2px 0}
+.btn2{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:13px 14px;font-weight:600;cursor:pointer;width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center}
+dl.tech{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin-top:14px;font-size:14.5px}
+dl.tech dt{color:var(--muted)}
+dl.tech dd{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.ov{position:fixed;inset:0;background:rgb(10 20 16 / .55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;align-items:flex-end;justify-content:center;z-index:10;animation:fade .2s both}
+.sheet{background:var(--card);width:100%;max-width:480px;border-radius:28px 28px 0 0;padding:14px 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;animation:slide .3s cubic-bezier(.2,.8,.2,1) both}
+.sheet::before{content:"";width:40px;height:4px;border-radius:99px;background:var(--line);align-self:center;margin-bottom:6px}
+@keyframes fade{from{opacity:0}}
+@keyframes slide{from{transform:translateY(40px);opacity:0}}
+.sheet h2{font-family:var(--font-display);font-size:22px}
+.sheet .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet button{min-height:54px;border-radius:18px;border:0;font-weight:600;font-size:17px;cursor:pointer}
+.b-no{background:var(--bg);color:var(--ink)}
+.b-stop{background:var(--stop);color:#fff}
+</style>
+
+<script>
+(function(){
+const V=225;
+const OLD=[
+ {s:'19:30',e:'21:17',min:107,kwh:2.93,who:'me'},
+ {s:'19:01',e:'19:30',min:29,kwh:0.65,who:'me'},
+ {s:'18:48',e:'18:59',min:11,kwh:0.05,who:'me'},
+ {s:'18:28',e:'18:48',min:20,kwh:0.57,who:'other'}
+];
+const nf=(n,d=2)=>n.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const dur=s=>{const m=Math.floor(s/60);return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')};
+const durMin=m=>m>=60?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'):m+' min';
+const $=id=>document.getElementById(id);
+const hot=window.claude&&window.claude.hot;
+const KEY='borne-state-v1';
+let S,animate=true;
+
+const ICON={
+ home:'<svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+ hist:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ set:'<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>',
+ play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>',
+ stop:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/></svg>'
+};
+const TABS=[['home','Charge',ICON.home,'accueil'],['hist','Historique',ICON.hist,'historique'],['set','Réglages',ICON.set,'reglages']];
+const TITLES={home:'Ma borne',hist:'Historique',set:'Réglages'};
+
+function cur(){return S.charging?S.amps*0.95:0}
+function kw(){return S.charging?V*cur()/1000:0}
+function cost(){return S.energy*S.tariff}
+
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function go(t){if(S.tab!==t)animate=true;S.tab=t;try{history.replaceState(null,'','#'+TABS.find(x=>x[0]===t)[3])}catch(e){}render()}
+
+function homeHTML(){
+  const max=S.maxAmps*V/1000, p=kw(), frac=Math.min(1,p/max), C=2*Math.PI*88;
+  const sched=S.sched&&!S.charging;
+  const state=S.charging?'<span class="pill"><span class="pulse"></span>En charge</span>':
+    sched?'<span class="pill idle">Programmée à '+S.from.replace(':',' h ')+'</span>':'<span class="pill idle">Prête, véhicule branché</span>';
+  return `
+  <p class="demo">Démonstration : valeurs reprises de tes captures (225 V, 12 A, 44 °C). Rien n'est envoyé à la vraie borne.</p>
+  <section class="card hero" aria-label="Charge en cours">
+    <div class="ring ${S.charging?'':'off'}">
+      <svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent2)"/></linearGradient></defs><circle class="track" cx="100" cy="100" r="88" fill="none" stroke-width="14"/><circle id="arc" class="arc" cx="100" cy="100" r="88" fill="none" stroke-width="14" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-frac)).toFixed(1)}"/></svg>
+      <div class="ring-c"><div class="kw num" id="kw">${nf(p,1)}</div><div class="unit">kW</div></div>
+    </div>
+    ${state}
+    <div class="live num" id="live">${S.charging?V+' V · '+nf(cur(),1)+' A':'Aucun courant'}</div>
+    <div class="stats">
+      <div class="stat"><b class="num" id="e">${nf(S.energy)}</b><span>kWh cette séance</span></div>
+      <div class="stat"><b class="num" id="d">${dur(S.elapsed)}</b><span>durée</span></div>
+      <div class="stat"><b class="num" id="c">${nf(cost())} €</b><span>coût estimé</span></div>
+    </div>
+  </section>
+  <button class="cta ${S.charging?'stop':''}" data-act="${S.charging?'ask-stop':'start'}">${S.charging?ICON.stop+'Arrêter la charge':ICON.play+'Démarrer la charge'}</button>
+  <section class="card" aria-labelledby="h-speed">
+    <h2 id="h-speed">Vitesse de charge</h2>
+    <div class="seg" role="group" aria-label="Préréglages">
+      ${[[8,'Douce'],[12,'Normale'],[S.maxAmps,'Rapide']].map(([a,n])=>`<button data-act="amps" data-v="${a}" aria-pressed="${S.amps===a}">${n}<small>${a} A</small></button>`).join('')}
+    </div>
+    <div class="stepper">
+      <button data-act="dec" aria-label="Moins d'ampères" ${S.amps<=6?'disabled':''}>−</button>
+      <div class="amps"><b class="num">${S.amps} A</b><span class="num">≈ ${nf(S.amps*V/1000,1)} kW demandés</span></div>
+      <button data-act="inc" aria-label="Plus d'ampères" ${S.amps>=S.maxAmps?'disabled':''}>+</button>
+    </div>
+    <p class="note">Plafond de ta prise : ${S.maxAmps} A (à changer dans Réglages).</p>
+  </section>
+  <section class="card" aria-labelledby="h-prog">
+    <div class="row">
+      <div class="l"><h2 id="h-prog" style="margin:0">Heures creuses</h2><span>Lance la charge seulement dans la plage choisie</span></div>
+      <label class="sw"><input type="checkbox" id="sched" ${S.sched?'checked':''} aria-label="Charger en heures creuses"><i></i></label>
+    </div>
+    ${S.sched?`<div class="times">
+      <label>De<input class="field" type="time" id="from" value="${S.from}"></label>
+      <label>À<input class="field" type="time" id="to" value="${S.to}"></label>
+    </div>`:''}
+  </section>
+  <section class="card" aria-labelledby="h-etat">
+    <h2 id="h-etat">État de la borne</h2>
+    <div class="row"><div class="l"><b>Température</b><span>Alerte à partir de 60 °C</span></div><div class="r num" id="temp">45 °C <span class="tag">Normale</span></div></div>
+    <div class="row"><div class="l"><b>Câble</b></div><div class="r">${S.charging?'Branché, en charge':'Branché'}</div></div>
+  </section>`;
+}
+
+function histHTML(){
+  const old=OLD.reduce((a,x)=>({kwh:a.kwh+x.kwh,min:a.min+x.min}),{kwh:0,min:0});
+  const me=OLD.filter(x=>x.who==='me').reduce((a,x)=>a+x.kwh,0), other=old.kwh-me;
+  const total=old.kwh+S.energy;
+  const sessionsView=`
+    <div class="day">Aujourd'hui <span>20 décembre</span></div>
+    <section class="card"><div class="sess"><div><b>11:21 → ${S.charging?'en cours':'terminée'}</b><span class="tag">Toi</span><br><small id="h-d">${dur(S.elapsed)}</small></div><div class="e num" id="h-e">${nf(S.energy)} kWh</div></div></section>
+    <div class="day">18 novembre <span>4 séances · ${durMin(old.min)} · ${nf(old.kwh)} kWh</span></div>
+    <section class="card">${OLD.map(x=>`<div class="sess"><div><b>${x.s} → ${x.e}</b>${x.who==='me'?'<span class="tag">Toi</span>':'<span class="tag o">Autre utilisateur</span>'}<br><small>${durMin(x.min)}</small></div><div class="e num">${nf(x.kwh)} kWh</div></div>`).join('')}</section>`;
+  const mx=Math.max(old.kwh,S.energy,1);
+  const energyView=`
+    <section class="card">
+      <div class="sub">Énergie totale enregistrée</div>
+      <div class="big num">${nf(total)} kWh</div>
+      <div class="sub num">≈ ${nf(total*S.tariff)} € au tarif de ${nf(S.tariff,2)} €/kWh</div>
+    </section>
+    <section class="card"><h2>Par jour</h2>
+      <div class="bars"><div class="bar"><span class="num">${nf(old.kwh)}</span><i style="height:${old.kwh/mx*100*.75}%"></i></div><div class="bar"><span class="num" id="h-bar">${nf(S.energy)}</span><i id="h-bari" style="height:${Math.max(3,S.energy/mx*100*.75)}%"></i></div></div>
+      <div class="axis"><div>18 nov.</div><div>Aujourd'hui</div></div>
+      <p class="note">La borne n'a gardé que ces deux jours.</p>
+    </section>
+    <section class="card"><h2>Qui a chargé</h2>
+      <div class="split" role="img" aria-label="Toi ${nf(me+S.energy)} kWh, autre utilisateur ${nf(other)} kWh"><i style="width:${(me+S.energy)/total*100}%"></i><i style="width:${other/total*100}%"></i></div>
+      <div class="legend num"><span>Toi · ${nf(me+S.energy)} kWh</span><span>Autre · ${nf(other)} kWh</span></div>
+    </section>`;
+  return `
+  <div class="seg" role="group" aria-label="Affichage">
+    <button data-act="hist" data-v="sessions" aria-pressed="${S.hist==='sessions'}">Séances</button>
+    <button data-act="hist" data-v="energy" aria-pressed="${S.hist==='energy'}">Énergie</button>
+  </div>
+  ${S.hist==='sessions'?sessionsView:energyView}`;
+}
+
+function setHTML(){
+  return `
+  <section class="card">
+    <h2>Ma prise</h2>
+    <div class="row"><div class="l"><b>Intensité maximale</b><span>Ne dépasse jamais cette valeur</span></div>
+      <div class="seg" style="width:150px" role="group" aria-label="Intensité maximale">${[10,16].map(a=>`<button data-act="max" data-v="${a}" aria-pressed="${S.maxAmps===a}">${a} A</button>`).join('')}</div></div>
+    <div class="row"><div class="l"><b>Prix du kWh</b><span>Sert au coût estimé. Valeur d'exemple, à régler.</span></div>
+      <div style="width:110px"><input class="field num" id="tariff" type="number" inputmode="decimal" min="0" step="0.01" value="${S.tariff}" aria-label="Prix du kilowattheure en euros"></div></div>
+  </section>
+  <section class="card">
+    <h2>Alertes</h2>
+    <div class="row"><div class="l"><b>Température trop haute</b><span>Prévient et réduit le courant au-delà de 60 °C</span></div>
+      <label class="sw"><input type="checkbox" id="talert" ${S.tempAlert?'checked':''} aria-label="Alerte de température"><i></i></label></div>
+  </section>
+  <section class="card">
+    <button class="btn2" data-act="tech" aria-expanded="${S.tech}"><span>Détails techniques</span><span aria-hidden="true">${S.tech?'−':'+'}</span></button>
+    ${S.tech?`<dl class="tech">
+      <dt>État du signal CP</dt><dd>CP6 · charging</dd>
+      <dt>Tension</dt><dd>${V} V</dd>
+      <dt>Énergie de la séance</dt><dd id="s-e">${nf(S.energy)} kWh</dd>
+      <dt>Température</dt><dd>45 °C</dd>
+      <dt>Version</dt><dd>SS_V1.0.2</dd></dl>`:''}
+  </section>`;
+}
+
+function render(){
+  $('title').textContent=TITLES[S.tab];
+  const v=$('view');
+  v.classList.toggle('enter',animate);
+  if(animate){v.scrollTop=0;animate=false}
+  v.innerHTML=S.tab==='home'?homeHTML():S.tab==='hist'?histHTML():setHTML();
+  $('tabs').innerHTML=TABS.map(t=>`<button data-act="tab" data-v="${t[0]}" ${S.tab===t[0]?'aria-current="page"':''}>${t[2]}${t[1]}</button>`).join('');
+  persist();
+}
+
+function live(){
+  const set=(i,v)=>{const e=$(i);if(e)e.textContent=v};
+  const max=S.maxAmps*V/1000,C=2*Math.PI*88,arc=$('arc');
+  if(arc)arc.setAttribute('stroke-dashoffset',(C*(1-Math.min(1,kw()/max))).toFixed(1));
+  set('kw',nf(kw()+(S.charging?(Math.random()-.5)*.04:0),1));
+  set('live',S.charging?V+' V · '+nf(cur(),1)+' A':'Aucun courant');
+  set('e',nf(S.energy));set('d',dur(S.elapsed));set('c',nf(cost())+' €');
+  set('h-d',dur(S.elapsed));set('h-e',nf(S.energy)+' kWh');set('h-bar',nf(S.energy));set('s-e',nf(S.energy)+' kWh');
+}
+
+function sheetStop(){
+  $('sheet-root').innerHTML=`<div class="ov" data-act="close"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t" data-stop-prop>
+    <h2 id="sh-t">Arrêter la charge ?</h2>
+    <p class="sub">Séance en cours : ${nf(S.energy)} kWh, ${dur(S.elapsed)}. Tu pourras la relancer quand tu veux.</p>
+    <div class="two"><button class="b-no" data-act="close">Continuer</button><button class="b-stop" data-act="stop">Arrêter</button></div></div></div>`;
+  const b=document.querySelector('.b-no');if(b)b.focus();
+}
+
+document.addEventListener('click',e=>{
+  const sheet=e.target.closest('.sheet');
+  const el=e.target.closest('[data-act]');
+  if(!el)return;
+  if(sheet&&el.classList.contains('ov'))return;
+  const a=el.dataset.act,v=el.dataset.v;
+  if(a==='tab')return go(v);
+  if(a==='ask-stop')return sheetStop();
+  if(a==='close'){$('sheet-root').innerHTML='';return}
+  if(a==='stop'){S.charging=false;$('sheet-root').innerHTML='';return render()}
+  if(a==='start'){S.charging=true;return render()}
+  if(a==='amps'){S.amps=+v}
+  if(a==='inc'){S.amps=Math.min(S.maxAmps,S.amps+1)}
+  if(a==='dec'){S.amps=Math.max(6,S.amps-1)}
+  if(a==='max'){S.maxAmps=+v;S.amps=Math.min(S.amps,S.maxAmps)}
+  if(a==='hist'){S.hist=v}
+  if(a==='tech'){S.tech=!S.tech}
+  render();
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='sched'){S.sched=t.checked;render()}
+  else if(t.id==='from'){S.from=t.value||S.from;persist()}
+  else if(t.id==='to'){S.to=t.value||S.to;persist()}
+  else if(t.id==='tariff'){const n=parseFloat(String(t.value).replace(',','.'));if(n>=0)S.tariff=n;render()}
+  else if(t.id==='talert'){S.tempAlert=t.checked;persist()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('sheet-root').innerHTML=''});
+window.addEventListener('hashchange',()=>{const t=TABS.find(x=>x[3]===location.hash.slice(1));if(t&&t[0]!==S.tab){animate=true;S.tab=t[0];render()}});
+
+function boot(d){
+  if(!d&&!hot){try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}
+  S=Object.assign({tab:'home',charging:true,amps:12,maxAmps:16,sched:false,from:'22:30',to:'06:30',tariff:0.25,tempAlert:true,elapsed:480,energy:0.27,hist:'sessions',tech:false},d||{});
+  const t=TABS.find(x=>x[3]===location.hash.slice(1));if(t)S.tab=t[0];
+  if(hot&&hot.snapshot)hot.snapshot(()=>S);
+  render();
+  let n=0;
+  setInterval(()=>{if(S.charging){S.elapsed+=1;S.energy+=kw()/3600}live();if(++n%5===0)persist()},1000);
+}
+if(hot&&hot.ready)hot.ready(boot);else boot();
+})();
+</script>
+</body>
+</html>
