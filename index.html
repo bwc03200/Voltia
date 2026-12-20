@@ -67,6 +67,7 @@ h1,h2,h3{text-wrap:balance}
 #view.enter>*:nth-child(n+6){animation-delay:.2s}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 .demo{font-size:12.5px;color:var(--muted);background:transparent;border:1px dashed var(--line);border-radius:12px;padding:8px 12px;display:flex;gap:8px;align-items:flex-start}
+.live-ok{color:var(--ink);border-style:solid;border-color:var(--accent)}
 .demo::before{content:"i";flex:none;width:16px;height:16px;border-radius:50%;background:var(--line);color:var(--muted);font-weight:700;font-size:11px;display:grid;place-items:center;margin-top:1px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow)}
 .card h2{font-family:var(--font-display);font-size:17px;font-weight:700;margin-bottom:12px;letter-spacing:-.01em}
@@ -184,7 +185,7 @@ dl.tech dd{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 
 <script>
 (function(){
-const V=225;
+let V=225;
 const OLD=[
  {s:'19:30',e:'21:17',min:107,kwh:2.93,who:'me'},
  {s:'19:01',e:'19:30',min:29,kwh:0.65,who:'me'},
@@ -209,20 +210,92 @@ const ICON={
 const TABS=[['home','Charge',ICON.home,'accueil'],['hist','Historique',ICON.hist,'historique'],['set','Réglages',ICON.set,'reglages']];
 const TITLES={home:'Voltia',hist:'Historique',set:'Réglages'};
 
-function cur(){return S.charging?S.amps*0.95:0}
-function kw(){return S.charging?V*cur()/1000:0}
+/* ===== Connexion à la vraie borne (relais Supabase -> Tuya) ===== */
+const RK={url:'voltia-relay',key:'voltia-key',on:'voltia-live'};
+const DEF_URL='https://bntsjksmohhiyqerbbaf.supabase.co/functions/v1/borne';
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const LIVE={on:false,data:null,err:'',ok:false,t:null,sig:'',lastOn:false};
+const relayURL=()=>ls.get(RK.url)||DEF_URL;
+const hasKey=()=>!!ls.get(RK.key);
+async function relay(action,extra){
+  const key=ls.get(RK.key);
+  if(!key)throw new Error('Clé Voltia manquante');
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),15000);
+  try{
+    const r=await fetch(relayURL(),{method:'POST',headers:{'content-type':'application/json','x-voltia-key':key},body:JSON.stringify(Object.assign({action},extra||{})),signal:ctl.signal});
+    let j=null;try{j=await r.json()}catch(e){}
+    if(r.status===401)throw new Error('Clé Voltia refusée');
+    if(!r.ok)throw new Error((j&&j.error)||('Erreur '+r.status));
+    return j;
+  }catch(e){
+    if(e.name==='AbortError')throw new Error('Délai dépassé');
+    if(e instanceof TypeError)throw new Error('Relais injoignable');
+    throw e;
+  }finally{clearTimeout(to)}
+}
+function liveOn(){return LIVE.on&&LIVE.ok&&LIVE.data&&LIVE.data.online!==false}
+function applyLive(d){
+  LIVE.data=d;LIVE.ok=true;LIVE.err='';
+  if(d.online===false)return;
+  const charging=d.on&&d.state==='charger_charging';
+  if(charging&&!LIVE.lastOn){S.elapsed=0}
+  LIVE.lastOn=charging;S.charging=charging;
+  if(typeof d.voltage==='number'&&d.voltage>0)V=Math.round(d.voltage);
+  if(typeof d.ampsSet==='number')S.amps=Math.max(6,Math.min(S.maxAmps,d.ampsSet));
+  if(typeof d.energySession==='number')S.energy=d.energySession;
+}
+function sigOf(){const d=LIVE.data||{};return [LIVE.on,LIVE.ok,LIVE.err,d.online,d.on,d.state,d.ampsSet].join('|')}
+function afterLive(){
+  const sg=sigOf();
+  const typing=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+  if(sg!==LIVE.sig&&!typing){LIVE.sig=sg;render()}else{LIVE.sig=sg;live()}
+}
+async function poll(){
+  if(!LIVE.on)return;
+  try{applyLive(await relay('status'))}
+  catch(e){LIVE.ok=false;LIVE.err=e.message}
+  afterLive();
+}
+function startLive(){
+  stopLive();
+  if(!hasKey()){return}
+  LIVE.on=true;poll();
+  LIVE.t=setInterval(()=>{if(!document.hidden)poll()},4000);
+}
+function stopLive(){clearInterval(LIVE.t);LIVE.t=null;LIVE.on=false;LIVE.ok=false;LIVE.data=null;LIVE.err=''}
+async function command(action,extra){
+  try{applyLive(await relay(action,extra))}
+  catch(e){LIVE.err=e.message;toast('Commande non envoyée : '+e.message)}
+  afterLive();render();
+}
+function toast(m){
+  $('sheet-root').innerHTML='<div class="ov" data-act="close"><div class="sheet" role="alertdialog" aria-modal="true" data-stop-prop><h2>'+m.replace(/</g,'&lt;')+'</h2><div class="two"><button class="b-no" data-act="close">OK</button></div></div></div>';
+}
+let ampTimer=null;
+function sendAmps(){clearTimeout(ampTimer);ampTimer=setTimeout(()=>command('set_current',{amps:S.amps}),700)}
+
+function cur(){if(liveOn())return S.charging&&typeof LIVE.data.current==='number'?LIVE.data.current:0;return S.charging?S.amps*0.95:0}
+function kw(){if(liveOn())return S.charging&&typeof LIVE.data.powerKw==='number'?LIVE.data.powerKw:0;return S.charging?V*cur()/1000:0}
+function tempNow(){return liveOn()&&typeof LIVE.data.temp==='number'?LIVE.data.temp:45}
 function cost(){return S.energy*S.tariff}
 
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function go(t){if(S.tab!==t)animate=true;S.tab=t;try{history.replaceState(null,'','#'+TABS.find(x=>x[0]===t)[3])}catch(e){}render()}
 
+function bannerHTML(){
+  if(LIVE.on&&LIVE.ok&&LIVE.data&&LIVE.data.online===false)return '<p class="demo">Borne hors ligne : vérifie qu\'elle est branchée à sa prise et que le Wi-Fi est allumé.</p>';
+  if(liveOn())return '<p class="demo live-ok">En direct : connecté à ta vraie borne. Les boutons la commandent.</p>';
+  if(LIVE.on&&LIVE.err)return '<p class="demo">Connexion à la borne impossible : '+LIVE.err+'. Réessai automatique.</p>';
+  if(LIVE.on)return '<p class="demo">Connexion à la borne…</p>';
+  return '<p class="demo">Démonstration : valeurs d\'exemple. Rien n\'est envoyé à la vraie borne. Active la connexion dans Réglages.</p>';
+}
 function homeHTML(){
   const max=S.maxAmps*V/1000, p=kw(), frac=Math.min(1,p/max), C=2*Math.PI*88;
   const sched=S.sched&&!S.charging;
   const state=S.charging?'<span class="pill"><span class="pulse"></span>En charge</span>':
     sched?'<span class="pill idle">Programmée à '+S.from.replace(':',' h ')+'</span>':'<span class="pill idle">Prête, véhicule branché</span>';
   return `
-  <p class="demo">Démonstration : valeurs reprises de tes captures (225 V, 12 A, 44 °C). Rien n'est envoyé à la vraie borne.</p>
+  ${bannerHTML()}
   <section class="card hero" aria-label="Charge en cours">
     <div class="ring ${S.charging?'':'off'}">
       <svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent2)"/></linearGradient></defs><circle class="track" cx="100" cy="100" r="88" fill="none" stroke-width="14"/><circle id="arc" class="arc" cx="100" cy="100" r="88" fill="none" stroke-width="14" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-frac)).toFixed(1)}"/></svg>
@@ -261,7 +334,7 @@ function homeHTML(){
   </section>
   <section class="card" aria-labelledby="h-etat">
     <h2 id="h-etat">État de la borne</h2>
-    <div class="row"><div class="l"><b>Température</b><span>Alerte à partir de 60 °C</span></div><div class="r num" id="temp">45 °C <span class="tag">Normale</span></div></div>
+    <div class="row"><div class="l"><b>Température</b><span>Alerte à partir de 60 °C</span></div><div class="r num" id="temp">${tempNow()} °C <span class="tag">${tempNow()>=60?'Élevée':'Normale'}</span></div></div>
     <div class="row"><div class="l"><b>Câble</b></div><div class="r">${S.charging?'Branché, en charge':'Branché'}</div></div>
   </section>`;
 }
@@ -300,7 +373,19 @@ function histHTML(){
 }
 
 function setHTML(){
+  const lk=hasKey();
+  const st=!LIVE.on?'Désactivée':liveOn()?'Connectée':LIVE.err?LIVE.err:'Connexion…';
   return `
+  <section class="card">
+    <h2>Connexion à la borne</h2>
+    <div class="row"><div class="l"><b>Pilotage en direct</b><span>${st}</span></div>
+      <label class="sw"><input type="checkbox" id="live" ${LIVE.on?'checked':''} ${lk?'':'disabled'} aria-label="Activer le pilotage en direct"><i></i></label></div>
+    <div class="row"><div class="l"><b>Clé Voltia</b><span>${lk?'Enregistrée sur cet appareil':'À saisir une fois (le mot de passe choisi dans Supabase)'}</span></div>
+      <div style="width:150px"><input class="field" id="vkey" type="password" autocomplete="off" placeholder="${lk?'••••••••••••':'Clé'}" aria-label="Clé Voltia"></div></div>
+    <div class="row"><div class="l"><b>Adresse du relais</b><span>Ne change pas sans raison</span></div></div>
+    <input class="field" id="vurl" type="url" value="${relayURL()}" aria-label="Adresse du relais" style="margin-top:6px;font-size:12px">
+    <p class="note">La clé reste sur ce téléphone. Les identifiants Tuya, eux, ne quittent jamais le relais.</p>
+  </section>
   <section class="card">
     <h2>Ma prise</h2>
     <div class="row"><div class="l"><b>Intensité maximale</b><span>Ne dépasse jamais cette valeur</span></div>
@@ -316,10 +401,10 @@ function setHTML(){
   <section class="card">
     <button class="btn2" data-act="tech" aria-expanded="${S.tech}"><span>Détails techniques</span><span aria-hidden="true">${S.tech?'−':'+'}</span></button>
     ${S.tech?`<dl class="tech">
-      <dt>État du signal CP</dt><dd>CP6 · charging</dd>
+      <dt>État du signal CP</dt><dd>${liveOn()&&LIVE.data.connection?LIVE.data.connection+' · '+(LIVE.data.state||''):'CP6 · charging'}</dd>
       <dt>Tension</dt><dd>${V} V</dd>
       <dt>Énergie de la séance</dt><dd id="s-e">${nf(S.energy)} kWh</dd>
-      <dt>Température</dt><dd>45 °C</dd>
+      <dt>Température</dt><dd>${tempNow()} °C</dd>
       <dt>Version</dt><dd>SS_V1.0.2</dd></dl>`:''}
   </section>`;
 }
@@ -341,6 +426,7 @@ function live(){
   set('kw',nf(kw()+(S.charging?(Math.random()-.5)*.04:0),1));
   set('live',S.charging?V+' V · '+nf(cur(),1)+' A':'Aucun courant');
   set('e',nf(S.energy));set('d',dur(S.elapsed));set('c',nf(cost())+' €');
+  const te=$('temp');if(te&&LIVE.on)te.innerHTML=tempNow()+' °C <span class="tag">'+(tempNow()>=60?'Élevée':'Normale')+'</span>';
   set('h-d',dur(S.elapsed));set('h-e',nf(S.energy)+' kWh');set('h-bar',nf(S.energy));set('s-e',nf(S.energy)+' kWh');
 }
 
@@ -361,12 +447,12 @@ document.addEventListener('click',e=>{
   if(a==='tab')return go(v);
   if(a==='ask-stop')return sheetStop();
   if(a==='close'){$('sheet-root').innerHTML='';return}
-  if(a==='stop'){S.charging=false;$('sheet-root').innerHTML='';return render()}
-  if(a==='start'){S.charging=true;return render()}
-  if(a==='amps'){S.amps=+v}
-  if(a==='inc'){S.amps=Math.min(S.maxAmps,S.amps+1)}
-  if(a==='dec'){S.amps=Math.max(6,S.amps-1)}
-  if(a==='max'){S.maxAmps=+v;S.amps=Math.min(S.amps,S.maxAmps)}
+  if(a==='stop'){$('sheet-root').innerHTML='';if(LIVE.on){return command('stop')}S.charging=false;return render()}
+  if(a==='start'){if(LIVE.on){return command('start')}S.charging=true;return render()}
+  if(a==='amps'){S.amps=+v;if(LIVE.on)sendAmps()}
+  if(a==='inc'){S.amps=Math.min(S.maxAmps,S.amps+1);if(LIVE.on)sendAmps()}
+  if(a==='dec'){S.amps=Math.max(6,S.amps-1);if(LIVE.on)sendAmps()}
+  if(a==='max'){S.maxAmps=+v;S.amps=Math.min(S.amps,S.maxAmps);if(LIVE.on)sendAmps()}
   if(a==='hist'){S.hist=v}
   if(a==='tech'){S.tech=!S.tech}
   render();
@@ -378,6 +464,9 @@ document.addEventListener('change',e=>{
   else if(t.id==='to'){S.to=t.value||S.to;persist()}
   else if(t.id==='tariff'){const n=parseFloat(String(t.value).replace(',','.'));if(n>=0)S.tariff=n;render()}
   else if(t.id==='talert'){S.tempAlert=t.checked;persist()}
+  else if(t.id==='live'){if(t.checked){ls.set(RK.on,'1');startLive()}else{ls.set(RK.on,'0');stopLive()}render()}
+  else if(t.id==='vkey'){const k=t.value.trim();if(k){ls.set(RK.key,k);t.value='';ls.set(RK.on,'1');startLive()}render()}
+  else if(t.id==='vurl'){const u=t.value.trim();if(/^https:\/\//.test(u)){ls.set(RK.url,u)}else{ls.del(RK.url)}if(LIVE.on)startLive();render()}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('sheet-root').innerHTML=''});
 window.addEventListener('hashchange',()=>{const t=TABS.find(x=>x[3]===location.hash.slice(1));if(t&&t[0]!==S.tab){animate=true;S.tab=t[0];render()}});
@@ -389,7 +478,8 @@ function boot(d){
   if(hot&&hot.snapshot)hot.snapshot(()=>S);
   render();
   let n=0;
-  setInterval(()=>{if(S.charging){S.elapsed+=1;S.energy+=kw()/3600}live();if(++n%5===0)persist()},1000);
+  setInterval(()=>{if(S.charging){S.elapsed+=1;if(!LIVE.on)S.energy+=kw()/3600}live();if(++n%5===0)persist()},1000);
+  if(ls.get(RK.on)==='1'&&hasKey())startLive();
 }
 if(hot&&hot.ready)hot.ready(boot);else boot();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!hot){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
