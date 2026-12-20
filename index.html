@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d7a58">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ma borne">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Ma borne de recharge</title>
 <meta name="description" content="Application mobile de pilotage d'une borne de recharge : démarrer ou arrêter la charge, régler l'intensité, heures creuses, historique et coût. Données de démonstration.">
 <meta name="claude:search" content="Application mobile de pilotage d'une borne de recharge pour véhicule électrique ou hybride rechargeable. On démarre ou arrête la charge, on règle l'intensité en ampères, on programme les heures creuses et on consulte l'historique des séances et le coût. Interface claire en trois onglets, version simplifiée d'une appli Tuya de borne. Données de démonstration.">
@@ -385,6 +390,7 @@ function boot(d){
   setInterval(()=>{if(S.charging){S.elapsed+=1;S.energy+=kw()/3600}live();if(++n%5===0)persist()},1000);
 }
 if(hot&&hot.ready)hot.ready(boot);else boot();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!hot){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 })();
 </script>
 </body>
