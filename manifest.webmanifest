@@ -1,6 +1,6 @@
 {
-  "name": "Ma borne de recharge",
-  "short_name": "Ma borne",
+  "name": "Voltia · Ma borne de recharge",
+  "short_name": "Voltia",
   "description": "Pilotage de borne de recharge : charge, intensité, heures creuses, historique et coût.",
   "lang": "fr",
   "start_url": "./",

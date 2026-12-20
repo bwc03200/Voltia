@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#0d7a58">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Ma borne">
+<meta name="apple-mobile-web-app-title" content="Voltia">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>Ma borne de recharge</title>
-<meta name="description" content="Application mobile de pilotage d'une borne de recharge : démarrer ou arrêter la charge, régler l'intensité, heures creuses, historique et coût. Données de démonstration.">
+<title>Voltia · Ma borne de recharge</title>
+<meta name="description" content="Voltia : application mobile de pilotage d'une borne de recharge : démarrer ou arrêter la charge, régler l'intensité, heures creuses, historique et coût. Données de démonstration.">
 <meta name="claude:search" content="Application mobile de pilotage d'une borne de recharge pour véhicule électrique ou hybride rechargeable. On démarre ou arrête la charge, on règle l'intensité en ampères, on programme les heures creuses et on consulte l'historique des séances et le coût. Interface claire en trois onglets, version simplifiée d'une appli Tuya de borne. Données de démonstration.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -73,7 +73,7 @@ h1,h2,h3{text-wrap:balance}
 </style>
 <div id="app">
   <header class="top">
-    <h1 id="title">Ma borne</h1>
+    <h1 id="title">Voltia</h1>
     <div class="online"><span class="dot"></span>Borne en ligne</div>
   </header>
   <main id="view"></main>
@@ -205,7 +205,7 @@ const ICON={
  stop:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/></svg>'
 };
 const TABS=[['home','Charge',ICON.home,'accueil'],['hist','Historique',ICON.hist,'historique'],['set','Réglages',ICON.set,'reglages']];
-const TITLES={home:'Ma borne',hist:'Historique',set:'Réglages'};
+const TITLES={home:'Voltia',hist:'Historique',set:'Réglages'};
 
 function cur(){return S.charging?S.amps*0.95:0}
 function kw(){return S.charging?V*cur()/1000:0}
