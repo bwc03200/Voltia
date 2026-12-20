@@ -274,6 +274,39 @@ function applyPal(){
   }catch(e){}
 }
 const EFF=0.9;
+const b64u=t=>{const p='='.repeat((4-t.length%4)%4),b=(t+p).replace(/-/g,'+').replace(/_/g,'/'),r=atob(b);return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
+function syncWatch(force){
+  if(!S.push||!LIVE.on)return;
+  const sg=S.pct0+'|'+S.cap+'|'+(S.ser&&S.ser.t0);
+  if(!force&&sg===LIVE.wsig)return;
+  LIVE.wsig=sg;relay('watch',{pct0:S.pct0,cap:S.cap}).catch(()=>{LIVE.wsig=''});
+}
+async function enablePush(){
+  try{
+    if(!LIVE.on||!LIVE.ok)throw new Error('connecte d\'abord la borne (Réglages)');
+    if(!('PushManager' in window)||!window.Notification)throw new Error('non pris en charge par ce navigateur');
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted')throw new Error('autorisation refusée dans Android');
+    const reg=await navigator.serviceWorker.ready;
+    const k=await relay('push_key');
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k.key)});
+    await relay('push_subscribe',{sub:sub.toJSON()});
+    S.push=true;persist();
+    if(S.charging)syncWatch(true);
+    toast('Notifications activées. Appuie sur « Tester » pour vérifier.');
+  }catch(e){S.push=false;persist();toast('Notifications non activées : '+e.message)}
+  render();
+}
+async function disablePush(){
+  S.push=false;persist();
+  try{await relay('push_unsubscribe');const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(e){}
+  render();
+}
+async function testPush(){
+  try{const r=await relay('push_test');toast(r&&r.sent?'Notification envoyée : regarde ton téléphone.':'Envoi impossible : '+((r&&r.why)||'inconnu'))}
+  catch(e){toast('Test impossible : '+e.message)}
+}
 function estPct(){return Math.max(0,Math.min(100,S.pct0+(S.energy*EFF)/Math.max(1,S.cap)*100))}
 function addPoint(){
   if(!S.ser||!S.ser.p)S.ser={t0:Date.now(),p:[]};
@@ -313,7 +346,7 @@ function applyLive(d){
   if(typeof d.ampsSet==='number')S.amps=Math.max(6,Math.min(S.maxAmps,d.ampsSet));
   if(typeof d.energySession==='number')S.energy=d.energySession;
   if(charging){
-    addPoint();
+    addPoint();syncWatch();
     if(!S.alerted100&&estPct()>=100){S.alerted100=true;alertUser('Batterie estimée à 100 %','La charge devrait bientôt se terminer.')}
   }
   if(wasOn&&!charging){
@@ -535,12 +568,15 @@ function setHTML(){
   </section>
   <section class="card">
     <h2>Alertes</h2>
+    <div class="row"><div class="l"><b>Notifications téléphone verrouillé</b><span>${S.push?'Actives : 25, 50, 75, 100 % puis fin de charge':'Le serveur te prévient pendant la charge, même appli fermée'}</span></div>
+      <label class="sw"><input type="checkbox" id="pushsw" ${S.push?'checked':''} aria-label="Notifications de charge"><i></i></label></div>
+    ${S.push?'<div class="two" style="margin-top:8px"><button class="b-no" data-act="pushtest">Tester la notification</button></div>':''}
     <div class="row"><div class="l"><b>Fin de charge</b><span>Prévient quand la charge est terminée ou arrêtée (application ouverte)</span></div>
       <label class="sw"><input type="checkbox" id="nfy" ${S.notif?'checked':''} aria-label="Alerte de fin de charge"><i></i></label></div>
     <div class="row"><div class="l"><b>Température trop haute</b><span>Prévient et réduit le courant au-delà de 60 °C</span></div>
       <label class="sw"><input type="checkbox" id="talert" ${S.tempAlert?'checked':''} aria-label="Alerte de température"><i></i></label></div>
   </section>
-  <p class="note num" style="text-align:center">Voltia · version 16</p>
+  <p class="note num" style="text-align:center">Voltia · version 17</p>
   <section class="card">
     <button class="btn2" data-act="tech" aria-expanded="${S.tech}"><span>Détails techniques</span><span aria-hidden="true">${S.tech?'−':'+'}</span></button>
     ${S.tech?`<dl class="tech">
@@ -602,6 +638,7 @@ document.addEventListener('click',e=>{
   if(a==='hist'){S.hist=v}
   if(a==='tech'){S.tech=!S.tech}
   if(a==='pal'){S.pal=v;applyPal()}
+  if(a==='pushtest'){testPush();return}
   if(a==='reload'){loadHist(true);return}
   render();
 });
@@ -611,8 +648,9 @@ document.addEventListener('change',e=>{
   else if(t.id==='from'){S.from=t.value||S.from;persist();saveSchedule()}
   else if(t.id==='to'){S.to=t.value||S.to;persist();saveSchedule()}
   else if(t.id==='tariff'){const n=parseFloat(String(t.value).replace(',','.'));if(n>=0)S.tariff=n;render()}
-  else if(t.id==='pct0'){const n=parseFloat(String(t.value).replace(',','.'));if(n>=0&&n<=100){S.pct0=n;S.alerted100=false}render()}
-  else if(t.id==='cap'){const n=parseFloat(String(t.value).replace(',','.'));if(n>=1)S.cap=n;render()}
+  else if(t.id==='pct0'){const n=parseFloat(String(t.value).replace(',','.'));if(n>=0&&n<=100){S.pct0=n;S.alerted100=false;if(S.charging)syncWatch()}render()}
+  else if(t.id==='cap'){const n=parseFloat(String(t.value).replace(',','.'));if(n>=1){S.cap=n;if(S.charging)syncWatch()}render()}
+  else if(t.id==='pushsw'){if(t.checked)enablePush();else disablePush()}
   else if(t.id==='nfy'){S.notif=t.checked;persist();if(t.checked&&window.Notification&&Notification.permission==='default'){try{Notification.requestPermission()}catch(e){}}}
   else if(t.id==='talert'){S.tempAlert=t.checked;persist()}
   else if(t.id==='live'){if(t.checked){ls.set(RK.on,'1');startLive()}else{ls.set(RK.on,'0');stopLive()}render()}
