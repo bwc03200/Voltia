@@ -216,6 +216,27 @@ const DEF_URL='https://bntsjksmohhiyqerbbaf.supabase.co/functions/v1/borne';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const LIVE={on:false,data:null,err:'',ok:false,t:null,sig:'',lastOn:false};
 let KD='';
+const HIST={loading:false,loaded:false,err:'',sessions:[],t:0};
+let schLoaded=false;
+async function loadSchedule(){
+  if(schLoaded||!LIVE.on)return;
+  try{const r=await relay('get_schedule');schLoaded=true;
+    if(r){S.sched=!!r.enabled;if(r.from_time)S.from=r.from_time;if(r.to_time)S.to=r.to_time;persist();render()}
+  }catch(e){}
+}
+async function saveSchedule(){
+  if(!LIVE.on)return;
+  try{await relay('set_schedule',{enabled:S.sched,from:S.from,to:S.to});persist()}
+  catch(e){toast('Programmation non enregistrée : '+e.message)}
+}
+async function loadHist(force){
+  if(!LIVE.on||!LIVE.ok||HIST.loading)return;
+  if(!force&&HIST.loaded&&Date.now()-HIST.t<60000)return;
+  HIST.loading=true;HIST.err='';if(S.tab==='hist')render();
+  try{const r=await relay('history',{days:7});HIST.sessions=(r&&r.sessions)||[];HIST.loaded=true;HIST.t=Date.now()}
+  catch(e){HIST.err=e.message}
+  HIST.loading=false;if(S.tab==='hist')render();
+}
 async function calcKD(){
   try{const k=ls.get(RK.key);if(!k){KD='';return}
     const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k));
@@ -263,6 +284,7 @@ async function poll(){
   try{applyLive(await relay('status'))}
   catch(e){LIVE.ok=false;LIVE.err=e.message}
   afterLive();
+  if(LIVE.ok){loadSchedule();if(S.tab==='hist')loadHist()}
 }
 function startLive(){
   stopLive();
@@ -270,7 +292,7 @@ function startLive(){
   LIVE.on=true;poll();
   LIVE.t=setInterval(()=>{if(!document.hidden)poll()},4000);
 }
-function stopLive(){clearInterval(LIVE.t);LIVE.t=null;LIVE.on=false;LIVE.ok=false;LIVE.data=null;LIVE.err=''}
+function stopLive(){schLoaded=false;HIST.loaded=false;clearInterval(LIVE.t);LIVE.t=null;LIVE.on=false;LIVE.ok=false;LIVE.data=null;LIVE.err=''}
 async function command(action,extra){
   try{applyLive(await relay(action,extra))}
   catch(e){LIVE.err=e.message;toast('Commande non envoyée : '+e.message)}
@@ -332,13 +354,14 @@ function homeHTML(){
   </section>
   <section class="card" aria-labelledby="h-prog">
     <div class="row">
-      <div class="l"><h2 id="h-prog" style="margin:0">Heures creuses</h2><span>Lance la charge seulement dans la plage choisie</span></div>
+      <div class="l"><h2 id="h-prog" style="margin:0">Heures creuses</h2><span>${liveOn()?'Appliqué sur ta vraie borne, même téléphone éteint':'Lance la charge seulement dans la plage choisie'}</span></div>
       <label class="sw"><input type="checkbox" id="sched" ${S.sched?'checked':''} aria-label="Charger en heures creuses"><i></i></label>
     </div>
     ${S.sched?`<div class="times">
       <label>De<input class="field" type="time" id="from" value="${S.from}"></label>
       <label>À<input class="field" type="time" id="to" value="${S.to}"></label>
     </div>`:''}
+    ${S.sched&&liveOn()?'<p class="note">La borne démarre à '+S.from.replace(':',' h ')+' et s\'arrête à '+S.to.replace(':',' h ')+', tout seule. Tu peux la démarrer ou l\'arrêter à la main : le prochain horaire reprend la main.</p>':''}
   </section>
   <section class="card" aria-labelledby="h-etat">
     <h2 id="h-etat">État de la borne</h2>
@@ -347,7 +370,30 @@ function homeHTML(){
   </section>`;
 }
 
+const fmtT=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'}).replace(':','h');
+const fmtD=t=>new Date(t).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Paris'});
+function realHist(){
+  if(HIST.loading&&!HIST.loaded)return '<section class="card"><p class="note">Chargement des vraies séances de la borne…</p></section>';
+  if(HIST.err)return '<section class="card"><p class="note">Impossible de lire l\'historique de la borne : '+HIST.err+'.</p><div class="two"><button class="b-no" data-act="reload">Réessayer</button></div></section>';
+  const ss=HIST.sessions;
+  if(!ss.length)return '<section class="card"><p class="note">Aucune séance de charge trouvée sur les 7 derniers jours.</p></section>';
+  const days=[];
+  ss.forEach(x=>{const d=fmtD(x.start);let g=days.find(y=>y.d===d);if(!g){g={d,l:[]};days.push(g)}g.l.push(x)});
+  const tot=ss.reduce((a,x)=>a+x.kwh,0);
+  return '<p class="note">7 derniers jours · '+ss.length+' séance'+(ss.length>1?'s':'')+' · '+nf(tot)+' kWh · coût '+nf(tot*S.tariff)+' €</p>'+days.map(g=>{
+    const k=g.l.reduce((a,x)=>a+x.kwh,0);
+    return '<div class="day">'+g.d+' <span>'+g.l.length+' séance'+(g.l.length>1?'s':'')+' · '+nf(k)+' kWh</span></div><section class="card">'+g.l.map(x=>{
+      const m=x.end?Math.max(1,Math.round((x.end-x.start)/60000)):null;
+      return '<div class="sess"><div><b>'+fmtT(x.start)+' → '+(x.end?fmtT(x.end):'en cours')+'</b><br><small>'+(m?durMin(m):'en cours')+'</small></div><div class="e num">'+nf(x.kwh)+' kWh</div></div>'}).join('')+'</section>'}).join('');
+}
 function histHTML(){
+  if(liveOn()){
+    if(!HIST.loaded&&!HIST.loading&&!HIST.err)setTimeout(()=>loadHist(),0);
+    return '<p class="demo live-ok">Séances réelles lues sur ta borne (7 derniers jours conservés par Tuya).</p>'+realHist();
+  }
+  return '<p class="demo">Exemple : connecte la borne dans Réglages pour voir tes vraies séances.</p>'+demoHist();
+}
+function demoHist(){
   const old=OLD.reduce((a,x)=>({kwh:a.kwh+x.kwh,min:a.min+x.min}),{kwh:0,min:0});
   const me=OLD.filter(x=>x.who==='me').reduce((a,x)=>a+x.kwh,0), other=old.kwh-me;
   const total=old.kwh+S.energy;
@@ -464,13 +510,14 @@ document.addEventListener('click',e=>{
   if(a==='max'){S.maxAmps=+v;S.amps=Math.min(S.amps,S.maxAmps);if(LIVE.on)sendAmps()}
   if(a==='hist'){S.hist=v}
   if(a==='tech'){S.tech=!S.tech}
+  if(a==='reload'){loadHist(true);return}
   render();
 });
 document.addEventListener('change',e=>{
   const t=e.target;
-  if(t.id==='sched'){S.sched=t.checked;render()}
-  else if(t.id==='from'){S.from=t.value||S.from;persist()}
-  else if(t.id==='to'){S.to=t.value||S.to;persist()}
+  if(t.id==='sched'){S.sched=t.checked;render();saveSchedule()}
+  else if(t.id==='from'){S.from=t.value||S.from;persist();saveSchedule()}
+  else if(t.id==='to'){S.to=t.value||S.to;persist();saveSchedule()}
   else if(t.id==='tariff'){const n=parseFloat(String(t.value).replace(',','.'));if(n>=0)S.tariff=n;render()}
   else if(t.id==='talert'){S.tempAlert=t.checked;persist()}
   else if(t.id==='live'){if(t.checked){ls.set(RK.on,'1');startLive()}else{ls.set(RK.on,'0');stopLive()}render()}
