@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#C6FB00">
+<meta name="theme-color" content="#015D42">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Voltia">
@@ -17,26 +17,26 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Plan : fond blanc cassé, blanc neige #FDFDFF, accent jaune punk #C6FB00, ambre pour l'attention, rouge orangé #F42902 pour l'arrêt. Une colonne de 480 px, onglets en bas. */
+/* Plan : fond blanc crème, vert forêt #015D42, jaune crest #E0F354, ambre pour l'attention, orange mandarine #FD560A pour l'arrêt. Une colonne de 480 px, onglets en bas. */
 :root{
-  --bg:#f3f5ea; --card:#FDFDFF; --ink:#14170a; --muted:#5c6247; --line:#dfe3cf;
-  --accent:#A5D600; --accent2:#C6FB00; --accent-text:#4d6300; --accent-ink:#14170a; --accent-soft:#eef9c2;
-  --warn:#a85d00; --warn-soft:#fbeed8; --stop:#F42902; --stop-soft:#fde4df;
-  --shadow:0 1px 2px rgb(20 23 10 / .06),0 6px 20px -8px rgb(20 23 10 / .14);
-  --glow:rgb(198 251 0 / .35);
+  --bg:#eff4e8; --card:#fdfef9; --ink:#0a2a1f; --muted:#51675d; --line:#d9e3d1; --crest:#E0F354;
+  --accent:#015D42; --accent2:#0b8a5f; --accent-text:#015D42; --accent-ink:#FDFEF9; --accent-soft:#eaf6a8;
+  --warn:#a85d00; --warn-soft:#fbeed8; --stop:#E84A00; --stop-soft:#ffe5d6;
+  --shadow:0 1px 2px rgb(10 42 31 / .06),0 6px 20px -8px rgb(10 42 31 / .14);
+  --glow:rgb(1 93 66 / .28);
   --font-display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
   --font-body:'Figtree','Segoe UI',system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0e1007; --card:#171a0d; --ink:#FDFDFF; --muted:#a3a98f; --line:#2a2f1a;
-  --accent:#C6FB00; --accent2:#E2FF73; --accent-text:#C6FB00; --accent-ink:#14170a; --accent-soft:#273108;
-  --warn:#f0b35a; --warn-soft:#3a2b12; --stop:#ff6a4d; --stop-soft:#3a140c;
-  --shadow:0 1px 2px rgb(0 0 0 / .3),0 8px 24px -10px rgb(0 0 0 / .6);--glow:rgb(198 251 0 / .22);color-scheme:dark}}
+  --bg:#06140f; --card:#0d2119; --ink:#f4f8ee; --muted:#9db3a6; --line:#1c3a2d; --crest:#E0F354;
+  --accent:#E0F354; --accent2:#F1FA9A; --accent-text:#E0F354; --accent-ink:#06140f; --accent-soft:#1d3a1f;
+  --warn:#f0b35a; --warn-soft:#3a2b12; --stop:#FD560A; --stop-soft:#3d1a08;
+  --shadow:0 1px 2px rgb(0 0 0 / .3),0 8px 24px -10px rgb(0 0 0 / .6);--glow:rgb(224 243 84 / .22);color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0e1007; --card:#171a0d; --ink:#FDFDFF; --muted:#a3a98f; --line:#2a2f1a;
-  --accent:#C6FB00; --accent2:#E2FF73; --accent-text:#C6FB00; --accent-ink:#14170a; --accent-soft:#273108;
-  --warn:#f0b35a; --warn-soft:#3a2b12; --stop:#ff6a4d; --stop-soft:#3a140c;
-  --shadow:0 1px 2px rgb(0 0 0 / .3),0 8px 24px -10px rgb(0 0 0 / .6);--glow:rgb(198 251 0 / .22);color-scheme:dark}
+  --bg:#06140f; --card:#0d2119; --ink:#f4f8ee; --muted:#9db3a6; --line:#1c3a2d; --crest:#E0F354;
+  --accent:#E0F354; --accent2:#F1FA9A; --accent-text:#E0F354; --accent-ink:#06140f; --accent-soft:#1d3a1f;
+  --warn:#f0b35a; --warn-soft:#3a2b12; --stop:#FD560A; --stop-soft:#3d1a08;
+  --shadow:0 1px 2px rgb(0 0 0 / .3),0 8px 24px -10px rgb(0 0 0 / .6);--glow:rgb(224 243 84 / .22);color-scheme:dark}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.4;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
@@ -386,7 +386,7 @@ function homeHTML(){
   ${bannerHTML()}
   <section class="card hero" aria-label="Charge en cours">
     <div class="ring ${S.charging?'':'off'}">
-      <svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent-text)"/><stop offset="1" stop-color="var(--accent2)"/></linearGradient></defs><circle class="track" cx="100" cy="100" r="88" fill="none" stroke-width="14"/><circle id="arc" class="arc" cx="100" cy="100" r="88" fill="none" stroke-width="14" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-frac)).toFixed(1)}"/></svg>
+      <svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent-text)"/><stop offset="1" stop-color="var(--crest)"/></linearGradient></defs><circle class="track" cx="100" cy="100" r="88" fill="none" stroke-width="14"/><circle id="arc" class="arc" cx="100" cy="100" r="88" fill="none" stroke-width="14" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-frac)).toFixed(1)}"/></svg>
       <div class="ring-c"><div class="kw num" id="kw">${nf(p,1)}</div><div class="unit">kW</div></div>
     </div>
     ${state}
@@ -524,7 +524,7 @@ function setHTML(){
     <div class="row"><div class="l"><b>Température trop haute</b><span>Prévient et réduit le courant au-delà de 60 °C</span></div>
       <label class="sw"><input type="checkbox" id="talert" ${S.tempAlert?'checked':''} aria-label="Alerte de température"><i></i></label></div>
   </section>
-  <p class="note num" style="text-align:center">Voltia · version 13</p>
+  <p class="note num" style="text-align:center">Voltia · version 14</p>
   <section class="card">
     <button class="btn2" data-act="tech" aria-expanded="${S.tech}"><span>Détails techniques</span><span aria-hidden="true">${S.tech?'−':'+'}</span></button>
     ${S.tech?`<dl class="tech">
