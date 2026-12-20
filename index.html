@@ -146,6 +146,7 @@ h1,h2,h3{text-wrap:balance}
 #tabs button{border:0;background:transparent;padding:8px 4px 7px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:12.5px;font-weight:600;cursor:pointer;border-radius:16px;transition:background .2s,color .2s}
 #tabs button svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #tabs button[aria-current="page"]{color:var(--accent-text);background:var(--accent-soft)}
+#tabs button[aria-current="page"] svg{stroke:var(--stop)}#tabs button[aria-current="page"]{box-shadow:inset 0 -3px 0 var(--stop)}
 .day{font-family:var(--font-display);font-weight:700;font-size:16px;margin:6px 4px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .day span{font-family:var(--font-body);font-weight:500;font-size:13px;color:var(--muted);text-align:right}
 .sess{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
@@ -366,7 +367,7 @@ function chartHTML(){
   const kt=[0,mx].map(v=>'<text x="'+(L-4)+'" y="'+(+Yk(v)+3)+'" font-size="9" text-anchor="end" fill="var(--muted)">'+v+'</text>').join('');
   const m=Math.round(tEnd/60);
   return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Puissance en kW et batterie estimée en pourcentage depuis le début de la charge" style="width:100%;height:auto;display:block">'+g+kt+
-   '<polyline points="'+pl+'" fill="none" stroke="var(--warn)" stroke-width="2" stroke-dasharray="5 3" stroke-linejoin="round"/>'+
+   '<polyline points="'+pl+'" fill="none" stroke="var(--stop)" stroke-width="2.5" stroke-dasharray="5 3" stroke-linejoin="round"/>'+
    '<polyline points="'+kl+'" fill="none" stroke="var(--accent-text)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+
    '<text x="'+L+'" y="'+(H-5)+'" font-size="9" fill="var(--muted)">début</text><text x="'+(W-R)+'" y="'+(H-5)+'" font-size="9" text-anchor="end" fill="var(--muted)">'+(m>=60?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'):m+' min')+'</text></svg>';
 }
@@ -386,7 +387,7 @@ function homeHTML(){
   ${bannerHTML()}
   <section class="card hero" aria-label="Charge en cours">
     <div class="ring ${S.charging?'':'off'}">
-      <svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent-text)"/><stop offset="1" stop-color="var(--accent2)"/></linearGradient></defs><circle class="track" cx="100" cy="100" r="88" fill="none" stroke-width="14"/><circle id="arc" class="arc" cx="100" cy="100" r="88" fill="none" stroke-width="14" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-frac)).toFixed(1)}"/></svg>
+      <svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent-text)"/><stop offset="1" stop-color="var(--stop)"/></linearGradient></defs><circle class="track" cx="100" cy="100" r="88" fill="none" stroke-width="14"/><circle id="arc" class="arc" cx="100" cy="100" r="88" fill="none" stroke-width="14" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-frac)).toFixed(1)}"/></svg>
       <div class="ring-c"><div class="kw num" id="kw">${nf(p,1)}</div><div class="unit">kW</div></div>
     </div>
     ${state}
@@ -401,7 +402,7 @@ function homeHTML(){
   <section class="card" aria-labelledby="h-chart">
     <h2 id="h-chart">Évolution de la charge</h2>
     <div class="row"><div class="l"><b class="num" id="pct" style="font-size:22px">≈ ${Math.round(estPct())} %</b><span>Batterie estimée</span></div>
-      <div class="r num" style="font-size:13px;text-align:right"><span style="color:var(--accent-text)">━</span> puissance (kW)<br><span style="color:var(--warn)">╌</span> batterie (%)</div></div>
+      <div class="r num" style="font-size:13px;text-align:right"><span style="color:var(--accent-text)">━</span> puissance (kW)<br><span style="color:var(--stop)">╌</span> batterie (%)</div></div>
     <div id="chart" style="margin-top:8px">${chartHTML()}</div>
     <div class="row"><div class="l"><b>Batterie au branchement</b><span>À régler à chaque charge, en %</span></div>
       <div style="width:90px"><input class="field num" id="pct0" type="number" inputmode="numeric" min="0" max="100" step="1" value="${S.pct0}" aria-label="Niveau de batterie au branchement en pourcentage"></div></div>
@@ -524,7 +525,7 @@ function setHTML(){
     <div class="row"><div class="l"><b>Température trop haute</b><span>Prévient et réduit le courant au-delà de 60 °C</span></div>
       <label class="sw"><input type="checkbox" id="talert" ${S.tempAlert?'checked':''} aria-label="Alerte de température"><i></i></label></div>
   </section>
-  <p class="note num" style="text-align:center">Voltia · version 11</p>
+  <p class="note num" style="text-align:center">Voltia · version 12</p>
   <section class="card">
     <button class="btn2" data-act="tech" aria-expanded="${S.tech}"><span>Détails techniques</span><span aria-hidden="true">${S.tech?'−':'+'}</span></button>
     ${S.tech?`<dl class="tech">
