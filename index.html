@@ -392,7 +392,9 @@ function sendAmps(){clearTimeout(ampTimer);ampTimer=setTimeout(()=>command('set_
 
 function cur(){if(liveOn())return S.charging&&typeof LIVE.data.current==='number'?LIVE.data.current:0;return S.charging?S.amps*0.95:0}
 function kw(){if(liveOn())return S.charging&&typeof LIVE.data.powerKw==='number'?LIVE.data.powerKw:0;return S.charging?V*cur()/1000:0}
-function tempNow(){return liveOn()&&typeof LIVE.data.temp==='number'?LIVE.data.temp:45}
+function tempNow(){if(liveOn())return typeof LIVE.data.temp==='number'?LIVE.data.temp:null;return 45}
+function tempHTML(){const t=tempNow();if(t===null)return '— <span class="tag o">Non transmise</span>';return nf(t,Number.isInteger(t)?0:1)+' °C <span class="tag">'+(t>=60?'Élevée':'Normale')+'</span>'}
+function cableTxt(){if(liveOn()){const c=String(LIVE.data.connection||'').toLowerCase();if(c&&/dis|unplug|not_conn|idle|none/.test(c))return 'Débranché';return S.charging?'Branché, en charge':'Branché'}return S.charging?'Branché, en charge':'Branché'}
 function cost(){return S.energy*S.tariff}
 
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -479,8 +481,8 @@ function homeHTML(){
   </section>
   <section class="card" aria-labelledby="h-etat">
     <h2 id="h-etat">État de la borne</h2>
-    <div class="row"><div class="l"><b>Température</b><span>Alerte à partir de 60 °C</span></div><div class="r num" id="temp">${tempNow()} °C <span class="tag">${tempNow()>=60?'Élevée':'Normale'}</span></div></div>
-    <div class="row"><div class="l"><b>Câble</b></div><div class="r">${S.charging?'Branché, en charge':'Branché'}</div></div>
+    <div class="row"><div class="l"><b>Température</b><span>Alerte à partir de 60 °C</span></div><div class="r num" id="temp">${tempHTML()}</div></div>
+    <div class="row"><div class="l"><b>Câble</b></div><div class="r" id="cable">${cableTxt()}</div></div>
   </section>`;
 }
 
@@ -569,7 +571,7 @@ function setHTML(){
   </section>
   <section class="card">
     <h2>Alertes</h2>
-    <div class="row"><div class="l"><b>Notifications téléphone verrouillé</b><span>${S.push?'Actives (v19) : 25, 50, 75, 100 % puis fin de charge':'Le serveur te prévient pendant la charge, même appli fermée'}</span></div>
+    <div class="row"><div class="l"><b>Notifications téléphone verrouillé</b><span>${S.push?'Actives (v20) : 25, 50, 75, 100 % puis fin de charge':'Le serveur te prévient pendant la charge, même appli fermée'}</span></div>
       <label class="sw"><input type="checkbox" id="pushsw" ${S.push?'checked':''} aria-label="Notifications de charge"><i></i></label></div>
     ${S.push?'<div class="two" style="margin-top:8px"><button class="b-no" data-act="pushtest">Tester la notification</button></div>':''}
     <div class="row"><div class="l"><b>Fin de charge</b><span>Prévient quand la charge est terminée ou arrêtée (application ouverte)</span></div>
@@ -577,14 +579,14 @@ function setHTML(){
     <div class="row"><div class="l"><b>Température trop haute</b><span>Prévient et réduit le courant au-delà de 60 °C</span></div>
       <label class="sw"><input type="checkbox" id="talert" ${S.tempAlert?'checked':''} aria-label="Alerte de température"><i></i></label></div>
   </section>
-  <p style="text-align:center;font-weight:800;font-size:17px;margin:14px 0;color:var(--ink)">Voltia · version 19</p>
+  <p style="text-align:center;font-weight:800;font-size:17px;margin:14px 0;color:var(--ink)">Voltia · version 20</p>
   <section class="card">
     <button class="btn2" data-act="tech" aria-expanded="${S.tech}"><span>Détails techniques</span><span aria-hidden="true">${S.tech?'−':'+'}</span></button>
     ${S.tech?`<dl class="tech">
       <dt>État du signal CP</dt><dd>${liveOn()&&LIVE.data.connection?LIVE.data.connection+' · '+(LIVE.data.state||''):'CP6 · charging'}</dd>
       <dt>Tension</dt><dd>${V} V</dd>
       <dt>Énergie de la séance</dt><dd id="s-e">${nf(S.energy)} kWh</dd>
-      <dt>Température</dt><dd>${tempNow()} °C</dd>
+      <dt>Température</dt><dd>${tempNow()===null?'non transmise':tempNow()+' °C'}${liveOn()&&LIVE.data.tempCode?' ('+LIVE.data.tempCode+')':''}</dd>
       <dt>Version</dt><dd>SS_V1.0.2</dd>${liveOn()?`<dt>Source de la puissance</dt><dd>${LIVE.data.phaseFrom||'aucune'}</dd><dt>Données reçues</dt><dd style="font-size:11px;word-break:break-all">${(LIVE.data.codes||[]).join(', ')}</dd>`:''}</dl>`:''}
   </section>`;
 }
@@ -606,7 +608,7 @@ function live(){
   set('kw',nf(kw()+(S.charging?(Math.random()-.5)*.04:0),1));
   set('live',S.charging?V+' V · '+nf(cur(),1)+' A':'Aucun courant');
   set('e',nf(S.energy));set('d',dur(S.elapsed));set('c',nf(cost())+' €');
-  const te=$('temp');if(te&&LIVE.on)te.innerHTML=tempNow()+' °C <span class="tag">'+(tempNow()>=60?'Élevée':'Normale')+'</span>';
+  const te=$('temp');if(te&&LIVE.on)te.innerHTML=tempHTML();const cb=$('cable');if(cb&&LIVE.on)cb.textContent=cableTxt();
   set('pct','≈ '+Math.round(estPct())+' %');
   const n=(S.ser&&S.ser.p?S.ser.p.length:0)+'|'+LIVE.on;
   if(n!==live.cl){live.cl=n;const c=$('chart');if(c)c.innerHTML=chartHTML()}
