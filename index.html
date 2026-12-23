@@ -334,8 +334,11 @@ function alertUser(title,body){
 }
 function liveOn(){return LIVE.on&&LIVE.ok&&LIVE.data&&LIVE.data.online!==false}
 function applyLive(d){
+  // Tuya met quelques minutes à signaler une borne débranchée : après un refus "hors ligne", on la garde hors ligne
+  // tant qu'aucune commande ne passe (3 min max).
+  if(d&&d.online!==false&&LIVE.offUntil&&Date.now()<LIVE.offUntil)d=Object.assign({},d,{online:false});
   LIVE.data=d;LIVE.ok=true;LIVE.err='';
-  if(d.online===false)return;
+  if(d.online===false){S.charging=false;LIVE.lastOn=false;return}
   const charging=d.on&&d.state==='charger_charging';
   const wasOn=LIVE.lastOn;
   if(charging&&!wasOn){
@@ -386,14 +389,15 @@ async function command(action,extra){
   if(action==='stop')LIVE.userStop=true;if(action==='start')LIVE.userStop=false;
   let tries=0;
   for(;;){
-    try{applyLive(await relay(action,extra));break}
+    try{const r=await relay(action,extra);LIVE.offUntil=0;applyLive(r);break}
     catch(e){
       // La borne perd parfois le Wi-Fi quelques secondes : on réessaie 2 fois avant d'abandonner.
       if(isOffline(e.message)&&tries<2){tries++;pill('wait','Reconnexion…');await new Promise(r=>setTimeout(r,4000));continue}
       LIVE.err=e.message;
       if(isOffline(e.message)){
         if(LIVE.data)LIVE.data.online=false;
-        toast('La borne ne répond plus (hors ligne). La commande n\'a pas été envoyée. Vérifie le Wi-Fi du garage ou débranche et rebranche la borne, puis réessaie.');
+        LIVE.offUntil=Date.now()+180000;
+        toast('La borne est hors ligne, la commande n\'a pas été envoyée. Elle est sans doute débranchée de la prise électrique ou sans Wi-Fi. Branche-la, attends une minute, puis réessaie.');
       }else toast('Commande non envoyée : '+e.message);
       break;
     }
@@ -442,7 +446,7 @@ function chartHTML(){
    '<text x="'+L+'" y="'+(H-5)+'" font-size="9" fill="var(--muted)">début</text><text x="'+(W-R)+'" y="'+(H-5)+'" font-size="9" text-anchor="end" fill="var(--muted)">'+(m>=60?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'):m+' min')+'</text></svg>';
 }
 function bannerHTML(){
-  if(LIVE.on&&LIVE.ok&&LIVE.data&&LIVE.data.online===false)return '<p class="demo">Borne hors ligne : vérifie qu\'elle est branchée à sa prise et que le Wi-Fi est allumé.</p>';
+  if(LIVE.on&&LIVE.ok&&LIVE.data&&LIVE.data.online===false)return '<p class="demo">Borne hors ligne : elle est débranchée de la prise électrique ou n\'a plus de Wi-Fi. Les chiffres reviendront dès qu\'elle sera rebranchée.</p>';
   if(liveOn())return '<p class="demo live-ok">En direct : connecté à ta vraie borne. Les boutons la commandent.</p>';
   if(LIVE.on&&LIVE.err)return '<p class="demo">Connexion à la borne impossible : '+LIVE.err+'. Réessai automatique.</p>';
   if(LIVE.on)return '<p class="demo">Connexion à la borne…</p>';
@@ -595,7 +599,7 @@ function setHTML(){
   </section>
   <section class="card">
     <h2>Alertes</h2>
-    <div class="row"><div class="l"><b>Notifications téléphone verrouillé</b><span>${S.push?'Actives (v22) : 25, 50, 75, 100 % puis fin de charge':'Le serveur te prévient pendant la charge, même appli fermée'}</span></div>
+    <div class="row"><div class="l"><b>Notifications téléphone verrouillé</b><span>${S.push?'Actives (v23) : 25, 50, 75, 100 % puis fin de charge':'Le serveur te prévient pendant la charge, même appli fermée'}</span></div>
       <label class="sw"><input type="checkbox" id="pushsw" ${S.push?'checked':''} aria-label="Notifications de charge"><i></i></label></div>
     ${S.push?'<div class="two" style="margin-top:8px"><button class="b-no" data-act="pushtest">Tester la notification</button></div>':''}
     <div class="row"><div class="l"><b>Fin de charge</b><span>Prévient quand la charge est terminée ou arrêtée (application ouverte)</span></div>
@@ -603,7 +607,7 @@ function setHTML(){
     <div class="row"><div class="l"><b>Température trop haute</b><span>Prévient et réduit le courant au-delà de 60 °C</span></div>
       <label class="sw"><input type="checkbox" id="talert" ${S.tempAlert?'checked':''} aria-label="Alerte de température"><i></i></label></div>
   </section>
-  <p style="text-align:center;font-weight:800;font-size:17px;margin:14px 0;color:var(--ink)">Voltia · version 22</p>
+  <p style="text-align:center;font-weight:800;font-size:17px;margin:14px 0;color:var(--ink)">Voltia · version 23</p>
   <section class="card">
     <button class="btn2" data-act="tech" aria-expanded="${S.tech}"><span>Détails techniques</span><span aria-hidden="true">${S.tech?'−':'+'}</span></button>
     ${S.tech?`<dl class="tech">
