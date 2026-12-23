@@ -184,6 +184,23 @@ dl.tech dd{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .b-stop{background:var(--stop-btn);color:var(--on-stop)}
 </style>
 
+<style>
+/* Transitions : interrupteur élastique, pastille décalée, rebond, attente, squelette */
+.sw i::after{transition:transform .35s cubic-bezier(.3,1.5,.5,1),width .15s}
+.sw:active i::after{width:30px}
+.sw input:checked:active+i::after{transform:translateX(16px)}
+.seg{position:relative}
+.seg button{position:relative;z-index:1}
+.seg .thumb{position:absolute;border-radius:12px;background:var(--card);box-shadow:0 1px 3px rgb(0 0 0 / .14);pointer-events:none}
+.seg.moving button[aria-pressed="true"]{background:transparent;box-shadow:none}
+.sheet{animation:slide .45s cubic-bezier(.3,1.35,.5,1) both}
+.cta.busy{position:relative;overflow:hidden;cursor:progress}
+.cta.busy::after{content:"";position:absolute;left:0;bottom:0;height:5px;width:40%;background:currentColor;border-radius:99px;animation:run 1.1s ease-in-out infinite}
+@keyframes run{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+.sk{height:14px;border-radius:8px;margin:16px 0;background:linear-gradient(90deg,var(--line) 30%,var(--card) 50%,var(--line) 70%) 0 0/300% 100%;animation:sk 1.4s linear infinite}
+.sk.short{width:60%}
+@keyframes sk{from{background-position:100% 0}to{background-position:0 0}}
+</style>
 <script>
 (function(){
 let V=225;
@@ -387,6 +404,8 @@ function stopLive(){schLoaded=false;HIST.loaded=false;clearInterval(LIVE.t);LIVE
 const isOffline=m=>/2001|offline/i.test(String(m||''));
 async function command(action,extra){
   if(action==='stop')LIVE.userStop=true;if(action==='start')LIVE.userStop=false;
+  const main=action==='start'||action==='stop';
+  if(main){if(LIVE.busy)return;LIVE.busy=action;render()}
   let tries=0;
   for(;;){
     try{const r=await relay(action,extra);LIVE.offUntil=0;applyLive(r);break}
@@ -402,6 +421,7 @@ async function command(action,extra){
       break;
     }
   }
+  if(main)LIVE.busy='';
   afterLive();render();
 }
 function pill(cls,txt){const p=$('online'),t=$('online-t');if(!p||!t)return;p.className='online'+(cls?' '+cls:'');t.textContent=txt}
@@ -472,7 +492,7 @@ function homeHTML(){
       <div class="stat"><b class="num" id="c">${nf(cost())} €</b><span>coût estimé</span></div>
     </div>
   </section>
-  <button class="cta ${S.charging?'stop':''}" data-act="${S.charging?'ask-stop':'start'}">${S.charging?ICON.stop+'Arrêter la charge':ICON.play+'Démarrer la charge'}</button>
+  <button class="cta ${S.charging?'stop':''} ${LIVE.busy?'busy':''}" ${LIVE.busy?'disabled aria-busy="true"':''} data-act="${S.charging?'ask-stop':'start'}">${LIVE.busy?(LIVE.busy==='start'?'Démarrage…':'Arrêt…'):S.charging?ICON.stop+'Arrêter la charge':ICON.play+'Démarrer la charge'}</button>
   <section class="card" aria-labelledby="h-chart">
     <h2 id="h-chart">Évolution de la charge</h2>
     <div class="row"><div class="l"><b class="num" id="pct" style="font-size:22px">≈ ${Math.round(estPct())} %</b><span>Batterie estimée</span></div>
@@ -517,7 +537,7 @@ function homeHTML(){
 const fmtT=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'}).replace(':','h');
 const fmtD=t=>new Date(t).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Paris'});
 function realHist(){
-  if(HIST.loading&&!HIST.loaded)return '<section class="card"><p class="note">Chargement des vraies séances de la borne…</p></section>';
+  if(HIST.loading&&!HIST.loaded)return '<section class="card" aria-busy="true" aria-label="Chargement des séances"><div class="sk short"></div><div class="sk"></div><div class="sk"></div><div class="sk short"></div></section>';
   if(HIST.err)return '<section class="card"><p class="note">Impossible de lire l\'historique de la borne : '+HIST.err+'.</p><div class="two"><button class="b-no" data-act="reload">Réessayer</button></div></section>';
   const ss=HIST.sessions;
   if(!ss.length)return '<section class="card"><p class="note">Aucune séance de charge trouvée sur les 7 derniers jours.</p></section>';
@@ -599,7 +619,7 @@ function setHTML(){
   </section>
   <section class="card">
     <h2>Alertes</h2>
-    <div class="row"><div class="l"><b>Notifications téléphone verrouillé</b><span>${S.push?'Actives (v23) : 25, 50, 75, 100 % puis fin de charge':'Le serveur te prévient pendant la charge, même appli fermée'}</span></div>
+    <div class="row"><div class="l"><b>Notifications téléphone verrouillé</b><span>${S.push?'Actives (v24) : 25, 50, 75, 100 % puis fin de charge':'Le serveur te prévient pendant la charge, même appli fermée'}</span></div>
       <label class="sw"><input type="checkbox" id="pushsw" ${S.push?'checked':''} aria-label="Notifications de charge"><i></i></label></div>
     ${S.push?'<div class="two" style="margin-top:8px"><button class="b-no" data-act="pushtest">Tester la notification</button></div>':''}
     <div class="row"><div class="l"><b>Fin de charge</b><span>Prévient quand la charge est terminée ou arrêtée (application ouverte)</span></div>
@@ -607,7 +627,7 @@ function setHTML(){
     <div class="row"><div class="l"><b>Température trop haute</b><span>Prévient et réduit le courant au-delà de 60 °C</span></div>
       <label class="sw"><input type="checkbox" id="talert" ${S.tempAlert?'checked':''} aria-label="Alerte de température"><i></i></label></div>
   </section>
-  <p style="text-align:center;font-weight:800;font-size:17px;margin:14px 0;color:var(--ink)">Voltia · version 23</p>
+  <p style="text-align:center;font-weight:800;font-size:17px;margin:14px 0;color:var(--ink)">Voltia · version 24</p>
   <section class="card">
     <button class="btn2" data-act="tech" aria-expanded="${S.tech}"><span>Détails techniques</span><span aria-hidden="true">${S.tech?'−':'+'}</span></button>
     ${S.tech?`<dl class="tech">
@@ -651,6 +671,21 @@ function sheetStop(){
   const b=document.querySelector('.b-no');if(b)b.focus();
 }
 
+const SEG={};
+new MutationObserver(()=>{
+  const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  document.querySelectorAll('#view .seg').forEach(g=>{
+    const k=g.getAttribute('aria-label'),b=g.querySelector('[aria-pressed="true"]');
+    if(!b){delete SEG[k];return}
+    const n={l:b.offsetLeft,w:b.offsetWidth},o=SEG[k];SEG[k]=n;
+    if(still||!o||o.l===n.l||!g.animate)return;
+    const t=document.createElement('span');t.className='thumb';
+    Object.assign(t.style,{top:b.offsetTop+'px',height:b.offsetHeight+'px',left:n.l+'px',width:n.w+'px'});
+    g.prepend(t);g.classList.add('moving');
+    const mid=n.l>o.l?{left:o.l+'px',width:(n.l+n.w-o.l)+'px'}:{left:n.l+'px',width:(o.l+o.w-n.l)+'px'};
+    t.animate([{left:o.l+'px',width:o.w+'px'},{...mid,offset:.45},{left:n.l+'px',width:n.w+'px'}],{duration:380,easing:'ease-in-out'}).onfinish=()=>{t.remove();g.classList.remove('moving')};
+  });
+}).observe($('view'),{childList:true});
 document.addEventListener('click',e=>{
   const sheet=e.target.closest('.sheet');
   const el=e.target.closest('[data-act]');
