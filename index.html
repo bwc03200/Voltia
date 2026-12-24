@@ -84,6 +84,10 @@ h1,h2,h3{text-wrap:balance}
 .dash-kw b{display:block;font-family:var(--font-display);font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
 .dash-kw span{font-size:12px;font-weight:600;color:var(--muted)}
 .car{display:block;width:100%;max-width:340px;margin:10px auto 2px;filter:drop-shadow(0 10px 14px rgb(0 0 0 / .18))}
+.carph{margin:14px 0 4px;border-radius:18px;overflow:hidden;aspect-ratio:16/9;background:var(--bg);box-shadow:0 10px 24px rgb(0 0 0 / .25)}
+.carph img{width:100%;height:100%;object-fit:cover;display:block}
+.dash.off .carph img{filter:grayscale(1);opacity:.5}
+.pbtn{display:inline-grid;place-items:center;min-height:40px!important;padding:0 14px;border-radius:12px!important;font-weight:700;font-size:14px!important;cursor:pointer;border:0}
 .dash.off .car{filter:grayscale(1);opacity:.45}.dash.off .dash-state{color:var(--stop)}
 .dash.on .car{animation:hover 4s ease-in-out infinite}
 @keyframes hover{50%{transform:translateY(-2px)}}
@@ -646,6 +650,23 @@ const TI={
 };
 // Voiture vue de profil, dessin original simple (pas une marque).
 const CAR='<svg class="car" viewBox="0 0 400 150" aria-hidden="true"><defs><linearGradient id="cbd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--car-top)"/><stop offset=".55" stop-color="var(--car-mid)"/><stop offset="1" stop-color="var(--car-bot)"/></linearGradient><linearGradient id="cgl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a3140"/><stop offset=".5" stop-color="#11151d"/><stop offset="1" stop-color="#1d2330"/></linearGradient><linearGradient id="csh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><radialGradient id="crim" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#eef0f3"/><stop offset=".6" stop-color="#9aa1ab"/><stop offset="1" stop-color="#5b616b"/></radialGradient><radialGradient id="cgr" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><g id="cwh"><circle r="25" fill="#121318"/><circle r="22.5" fill="none" stroke="#2a2c33" stroke-width="2"/><circle r="17" fill="url(#crim)"/><g fill="#3a3f48"><path d="M-2.2-15.5h4.4l1.4 11h-7.2z"/><path d="M-2.2-15.5h4.4l1.4 11h-7.2z" transform="rotate(72)"/><path d="M-2.2-15.5h4.4l1.4 11h-7.2z" transform="rotate(144)"/><path d="M-2.2-15.5h4.4l1.4 11h-7.2z" transform="rotate(216)"/><path d="M-2.2-15.5h4.4l1.4 11h-7.2z" transform="rotate(288)"/></g><circle r="4.5" fill="#2b2f36"/><circle r="17" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="1"/></g></defs><ellipse cx="200" cy="138" rx="178" ry="9" fill="url(#cgr)"/><path d="M69 117a32 32 0 0 1 64 0zM269 117a32 32 0 0 1 64 0z" fill="#0a0c11"/><path d="M36 117C30 110 29 96 34 88L46 80C70 74 94 66 116 56C136 46 156 40 180 39L244 39C266 40 286 49 304 62L314 70C340 73 360 77 372 82C380 86 382 94 382 104V112C382 115 380 117 377 117H333A32 32 0 0 0 269 117H133A32 32 0 0 0 69 117Z" fill="url(#cbd)"/><path d="M44 82c24-7 48-14 72-26 19-9 38-15 62-16h64c20 1 38 8 55 20" fill="none" stroke="url(#csh)" stroke-width="3" opacity=".8"/><path d="M108 74c18-10 38-20 58-24 8-1.5 14-2 22-2h50c16 0 30 6 44 15l10 8z" fill="url(#cgl)"/><path d="M214 48v31" stroke="var(--car-mid)" stroke-width="5"/><path d="M120 70c14-8 30-15 46-18" stroke="#fff" stroke-opacity=".18" stroke-width="2" fill="none"/><path d="M286 78c4-4 9-5 13-3l-3 5z" fill="var(--car-bot)"/><path d="M72 100c90-3 180-4 284-6" stroke="#fff" stroke-opacity=".22" stroke-width="1.5" fill="none"/><path d="M352 108h18" stroke="#000" stroke-opacity=".35" stroke-width="4" stroke-linecap="round"/><path d="M212 81v30M150 80l-2 31" stroke="#000" stroke-opacity=".22" stroke-width="1.2"/><path d="M244 92h10" stroke="#000" stroke-opacity=".3" stroke-width="2" stroke-linecap="round"/><path d="M178 92h10" stroke="#000" stroke-opacity=".3" stroke-width="2" stroke-linecap="round"/><path d="M60 116h20M138 116h126M332 116h24" stroke="#000" stroke-opacity=".28" stroke-width="5" stroke-linecap="round"/><path d="M346 84c10 1 20 4 28 9" stroke="var(--car-light)" stroke-width="3.2" stroke-linecap="round" fill="none"/><path d="M362 102l14-2" stroke="var(--car-light)" stroke-width="2" stroke-linecap="round" opacity=".7"/><path d="M33 90l20-6" stroke="var(--car-tail)" stroke-width="3.5" stroke-linecap="round"/><use href="#cwh" x="101" y="112"/><use href="#cwh" x="301" y="112"/></svg>';
+// Photo de la voiture : prise par l'utilisateur, gardée seulement sur ce téléphone (jamais envoyée).
+const PHOTO_K='voltia-car-photo';
+let carPhoto=ls.get(PHOTO_K)||'';
+function carVisual(){return carPhoto?'<div class="carph"><img src="'+carPhoto+'" alt="Ta voiture"></div>':CAR}
+function loadCarPhoto(file){
+  if(!file||!/^image\//.test(file.type)){toast('Choisis une photo (JPEG ou PNG).');return}
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{
+    const W=900,sc=Math.min(1,W/img.naturalWidth),c=document.createElement('canvas');
+    c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    let d=c.toDataURL('image/jpeg',.82);
+    try{localStorage.setItem(PHOTO_K,d);carPhoto=d;render()}catch(e){toast('Photo trop lourde pour être gardée sur ce téléphone. Essaie une autre photo.')}
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);toast('Impossible de lire cette photo.')};
+  img.src=url;
+}
 function stateLine(){
   if(LIVE.on&&LIVE.data&&LIVE.data.online===false)return 'Borne hors ligne';
   if(S.charging){const r=remainSec();return r===null?'En charge':r<=0?'Batterie estimée pleine':'Prête vers '+hhmm(Date.now()+r*1000)}
@@ -666,7 +687,7 @@ function homeHTML(){
         <div class="dash-state"><span class="pulse" ${on?'':'hidden'}></span><span id="state">${stateLine()}</span></div></div>
       <div class="dash-kw"><b class="num" id="kw">${nf(kw(),1)}</b><span>kW</span></div>
     </div>
-    ${CAR}
+    ${carVisual()}
     <div class="gauge" role="meter" aria-label="Batterie estimée" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i id="gauge" style="width:${pct}%"></i></div>
     <div class="gauge-l"><span>0 %</span><span id="eta">${etaHTML()||'Batterie estimée'}</span><span>100 %</span></div>
     <div class="chips">
@@ -712,6 +733,8 @@ function sheetBody(k){
       <div style="width:90px"><input class="field num" id="pct0" type="number" inputmode="numeric" min="0" max="100" step="1" value="${S.pct0}" aria-label="Niveau de batterie au branchement en pourcentage"></div></div>
     <div class="row"><div class="l"><b>Capacité</b><span>En kWh, voir la fiche de ta voiture</span></div>
       <div style="width:90px"><input class="field num" id="cap" type="number" inputmode="decimal" min="1" step="0.1" value="${S.cap}" aria-label="Capacité de la batterie en kilowattheures"></div></div>
+    <div class="row"><div class="l"><b>Photo de la voiture</b><span>${carPhoto?'Ta photo remplace le dessin':'Prends ta voiture de profil, de préférence'}</span></div>
+      <div style="display:flex;gap:8px"><label class="b-no pbtn">${carPhoto?'Changer':'Ajouter'}<input type="file" id="carphoto" accept="image/*" hidden></label>${carPhoto?'<button class="b-no pbtn" data-act="rmphoto">Retirer</button>':''}</div></div>
     <div class="row"><div class="l"><b>Nom de la voiture</b></div>
       <div style="width:170px"><input class="field" id="carname" type="text" maxlength="24" value="${(S.carName||'').replace(/"/g,'&quot;')}" placeholder="Ma voiture" aria-label="Nom de la voiture"></div></div>`;
   if(k==='borne')return `<h2>État de la borne</h2>
@@ -901,7 +924,7 @@ function setHTML(){
   </section>
   <section class="card">
     <h2>Alertes</h2>
-    <div class="row"><div class="l"><b>Notifications téléphone verrouillé</b><span>${S.push?'Actives (v31) : 25, 50, 75, 100 % puis fin de charge':'Le serveur te prévient pendant la charge, même appli fermée'}</span></div>
+    <div class="row"><div class="l"><b>Notifications téléphone verrouillé</b><span>${S.push?'Actives (v32) : 25, 50, 75, 100 % puis fin de charge':'Le serveur te prévient pendant la charge, même appli fermée'}</span></div>
       <label class="sw"><input type="checkbox" id="pushsw" ${S.push?'checked':''} aria-label="Notifications de charge"><i></i></label></div>
     ${S.push?'<div class="two" style="margin-top:8px"><button class="b-no" data-act="pushtest">Tester la notification</button></div>':''}
     <div class="row"><div class="l"><b>Fin de charge</b><span>Prévient quand la charge est terminée ou arrêtée (application ouverte)</span></div>
@@ -909,7 +932,7 @@ function setHTML(){
     <div class="row"><div class="l"><b>Température trop haute</b><span>Prévient et réduit le courant au-delà de 60 °C</span></div>
       <label class="sw"><input type="checkbox" id="talert" ${S.tempAlert?'checked':''} aria-label="Alerte de température"><i></i></label></div>
   </section>
-  <p style="text-align:center;font-weight:800;font-size:17px;margin:14px 0;color:var(--ink)">Voltia · version 31</p>
+  <p style="text-align:center;font-weight:800;font-size:17px;margin:14px 0;color:var(--ink)">Voltia · version 32</p>
   <section class="card">
     <button class="btn2" data-act="tech" aria-expanded="${S.tech}"><span>Détails techniques</span><span aria-hidden="true">${S.tech?'−':'+'}</span></button>
     ${S.tech?`<dl class="tech">
@@ -979,6 +1002,7 @@ document.addEventListener('click',e=>{
   if(a==='tab')return go(v);
   if(a==='ask-stop')return sheetStop();
   if(a==='close'){$('sheet-root').innerHTML='';S.sheet='';return}
+  if(a==='rmphoto'){ls.del(PHOTO_K);carPhoto='';render();return}
   if(a==='sheet'){try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}openSheet(v);return}
   if(a==='stop'){$('sheet-root').innerHTML='';if(LIVE.on){return command('stop')}S.charging=false;return render()}
   if(a==='start'){try{if(S.notif&&window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}if(LIVE.on){return command('start')}S.charging=true;return render()}
@@ -1008,6 +1032,7 @@ document.addEventListener('change',e=>{
   else if(t.id==='to'){if(t.value){S.to=t.value;persist();saveSchedule()}}
   else if(t.id==='tariff'){const n=parseFloat(String(t.value).replace(',','.'));if(n>=0)S.tariff=n;render()}
   else if(t.id==='pct0'){const n=parseFloat(String(t.value).replace(',','.'));if(n>=0&&n<=100){S.pct0=n;S.alerted100=false;if(S.charging)syncWatch()}render()}
+  else if(t.id==='carphoto'){loadCarPhoto(t.files&&t.files[0]);t.value=''}
   else if(t.id==='carname'){S.carName=t.value.trim().slice(0,24);render()}
   else if(t.id==='cap'){const n=parseFloat(String(t.value).replace(',','.'));if(n>=1){S.cap=n;if(S.charging)syncWatch()}render()}
   else if(t.id==='pushsw'){if(t.checked)enablePush();else disablePush()}
