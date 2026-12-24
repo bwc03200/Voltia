@@ -158,6 +158,24 @@ h1,h2,h3{text-wrap:balance}
 .sess small{color:var(--muted);font-size:13.5px}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent-text);margin-left:6px}
 .tag.o{background:var(--line);color:var(--muted)}
+.cbars{display:flex;gap:4px;height:200px;padding-top:4px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}
+.cbars::-webkit-scrollbar{display:none}
+.cbar{flex:1 0 22px;min-width:22px;height:100%;display:flex;flex-direction:column;align-items:stretch;gap:4px;border:0;background:transparent;padding:0;cursor:pointer;scroll-snap-align:end;color:inherit}
+.cbars.days .cbar{flex:0 0 26px}
+.cbar .well{flex:1;position:relative;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--line)}
+.cbar i{display:block;width:78%;max-width:34px;border-radius:7px 7px 2px 2px;background:color-mix(in srgb,var(--accent) 32%,transparent);position:relative;z-index:1}
+.cbar[aria-pressed="true"] i{background:var(--accent)}
+.cbar i.proj{position:absolute;bottom:0;left:50%;transform:translateX(-50%);z-index:0;background:transparent;border:1.5px dashed color-mix(in srgb,var(--accent) 70%,transparent);border-bottom:0}
+.cbar b{font-size:9.5px;font-weight:600;color:var(--muted);white-space:nowrap;text-align:center;min-height:12px;letter-spacing:-.02em}
+.cbar[aria-pressed="true"] b,.cbar[aria-pressed="true"] em{color:var(--ink);font-weight:700}
+.cbar em{font-style:normal;font-size:11.5px;color:var(--muted);text-align:center;white-space:nowrap;min-height:14px}
+.cdetail{text-align:center;display:grid;gap:4px}
+.cdetail .big{font-size:32px}
+.cline{display:flex;justify-content:space-between;gap:12px;font-size:14.5px;padding:8px 0;border-top:1px solid var(--line)}
+.cline span:first-child{color:var(--muted)}
+.cline.proj span:last-child{font-weight:700}
+.toggles{display:flex;gap:8px;justify-content:space-between;align-items:center}
+.toggles .seg{flex:1}
 .bars{display:flex;align-items:flex-end;gap:14px;height:150px;padding:8px 4px 0;border-bottom:1px solid var(--line)}
 .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%}
 .bar i{display:block;width:100%;max-width:64px;background:linear-gradient(var(--accent2),var(--accent));border-radius:12px 12px 4px 4px;min-height:4px;transition:height .6s cubic-bezier(.3,.7,.2,1)}
@@ -451,7 +469,7 @@ async function poll(){
   try{applyLive(await relay('status'))}
   catch(e){LIVE.ok=false;LIVE.err=e.message}
   afterLive();
-  if(LIVE.ok){loadSchedule();if(S.tab==='hist')loadHist()}
+  if(LIVE.ok){loadSchedule();if(S.tab==='hist'){if(S.hist==='conso')loadConso();else loadHist()}}
 }
 function startLive(){
   stopLive();
@@ -505,7 +523,7 @@ function cableTxt(){if(liveOn()){const c=String(LIVE.data.connection||'').toLowe
 function cost(){return S.energy*S.tariff}
 
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function go(t){if(S.tab!==t)animate=true;S.tab=t;try{history.replaceState(null,'','#'+TABS.find(x=>x[0]===t)[3])}catch(e){}render()}
+function go(t){if(S.tab!==t)animate=true;S.tab=t;try{history.replaceState(null,'','#'+TABS.find(x=>x[0]===t)[3])}catch(e){}render();if(t==='hist')scrollBars()}
 
 const hhmm=ms=>new Date(ms).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 const hm=sec=>{const m=Math.max(0,Math.round(sec/60));return m>=60?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'):m+' min'};
@@ -641,10 +659,91 @@ function realHist(){
       const m=x.end?Math.max(1,Math.round((x.end-x.start)/60000)):null;
       return '<div class="sess"><div><b>'+fmtT(x.start)+' → '+(x.end?fmtT(x.end):'en cours')+'</b><br><small>'+(m?durMin(m):'en cours')+'</small></div><div class="e num">'+nf(x.kwh)+' kWh</div></div>'}).join('')+'</section>'}).join('');
 }
+// ---------- Consommation de la borne par mois / par jour (archive Supabase) ----------
+const CONSO={loading:false,loaded:false,err:'',rows:[],t:0};
+async function loadConso(force){
+  if(!LIVE.on||!LIVE.ok||CONSO.loading)return;
+  if(!force&&CONSO.loaded&&Date.now()-CONSO.t<120000)return;
+  CONSO.loading=true;CONSO.err='';if(S.tab==='hist')render();
+  try{const r=await relay('consumption');CONSO.rows=(r&&r.sessions)||[];CONSO.loaded=true;CONSO.t=Date.now()}
+  catch(e){CONSO.err=e.message}
+  CONSO.loading=false;if(S.tab==='hist')render();
+}
+const MOIS=['jan','fév','mars','avr','mai','juin','juil','août','sep','oct','nov','déc'];
+const MOISL=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+function parisParts(t){const p=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(new Date(t));const g=k=>+p.find(x=>x.type===k).value;return{y:g('year'),m:g('month')-1,d:g('day')}}
+function consoBuckets(){
+  const now=parisParts(Date.now()),daysIn=(y,m)=>new Date(y,m+1,0).getDate();
+  // Énergie en cours : la séance ouverte prend la valeur en direct si elle est plus récente.
+  const rows=CONSO.rows.map(r=>r.end===null&&S.charging&&S.energy>r.kwh?Object.assign({},r,{kwh:S.energy}):r);
+  if(S.cview==='jours'){
+    const [y,m]=(S.cmonth||(now.y+'-'+now.m)).split('-').map(Number);
+    const n=daysIn(y,m),cur=y===now.y&&m===now.m,b=[];
+    for(let d=1;d<=n;d++)b.push({k:y+'-'+m+'-'+d,lab:String(d),title:d+' '+MOISL[m]+' '+y,kwh:0,n:0,future:cur&&d>now.d,today:cur&&d===now.d});
+    rows.forEach(r=>{const p=parisParts(r.start);if(p.y===y&&p.m===m){b[p.d-1].kwh+=r.kwh;b[p.d-1].n++}});
+    return{b,y,m};
+  }
+  const b=[];
+  for(let i=11;i>=0;i--){let y=now.y,m=now.m-i;while(m<0){m+=12;y--}
+    const cur=i===0;b.push({k:y+'-'+m,lab:MOIS[m],y,m,title:'Du 1 '+MOIS[m]+' au '+(cur?now.d:daysIn(y,m))+' '+MOIS[m]+' '+y,kwh:0,n:0,cur,proj:0});}
+  rows.forEach(r=>{const p=parisParts(r.start);const x=b.find(z=>z.y===p.y&&z.m===p.m);if(x){x.kwh+=r.kwh;x.n++}});
+  const c=b[b.length-1];c.proj=now.d>0?c.kwh/now.d*daysIn(now.y,now.m):c.kwh;
+  return{b};
+}
+function consoHTML(){
+  setTimeout(scrollBars,0);
+  if(!CONSO.loaded&&!CONSO.loading&&!CONSO.err)setTimeout(()=>loadConso(),0);
+  if(CONSO.loading&&!CONSO.loaded)return '<section class="card" aria-busy="true"><div class="sk short"></div><div class="sk"></div><div class="sk"></div></section>';
+  if(CONSO.err)return '<section class="card"><p class="note">Impossible de lire la consommation : '+CONSO.err+'.</p><div class="two"><button class="b-no" data-act="creload">Réessayer</button></div></section>';
+  const eur=S.cunit!=='kwh',val=x=>eur?x*S.tariff:x,fmt=x=>eur?nf(val(x))+' €':nf(x)+' kWh',short=x=>eur?nf(val(x),val(x)<10?2:0)+' €':nf(x,x<10?1:0);
+  const {b,y,m}=consoBuckets();
+  const sel=b.find(x=>x.k===S.csel)||(S.cview==='jours'?(b.find(x=>x.today)||b[b.length-1]):b[b.length-1]);
+  const mx=Math.max(...b.map(x=>Math.max(x.kwh,x.proj||0)),0.01);
+  const bars=b.map(x=>{
+    const h=x.kwh/mx*100,ph=x.proj?x.proj/mx*100:0;
+    return '<button class="cbar" data-act="csel" data-v="'+x.k+'" aria-pressed="'+(x===sel)+'" aria-label="'+x.title+' : '+fmt(x.kwh)+'">'+
+      '<b class="num">'+(x.kwh>0&&(S.cview!=='jours'||x===sel)?short(x.kwh):'')+'</b>'+
+      '<span class="well">'+(ph>h?'<i class="proj" style="height:'+(ph*.9)+'%;width:78%"></i>':'')+'<i style="height:'+(x.kwh>0?Math.max(2,h*.9):0)+'%"></i></span>'+
+      '<em>'+(S.cview==='jours'&&+x.lab%5!==1&&x!==sel&&+x.lab!==b.length?'':x.lab)+'</em></button>'}).join('');
+  const title=S.cview==='jours'?(sel?sel.title:''):sel.title;
+  let lines='<div class="cline"><span>Énergie</span><span class="num">'+nf(sel.kwh)+' kWh</span></div>'+
+    '<div class="cline"><span>Coût</span><span class="num">'+nf(sel.kwh*S.tariff)+' € TTC</span></div>'+
+    '<div class="cline"><span>Charges</span><span class="num">'+sel.n+'</span></div>';
+  if(S.cview!=='jours'&&sel.cur)lines+='<div class="cline proj"><span>Prévision fin '+MOISL[sel.m]+'</span><span class="num">'+fmt(sel.proj)+'</span></div>';
+  const monthNav=S.cview==='jours'?'<div class="toggles" style="margin-bottom:8px"><button class="b-no" style="min-height:40px;padding:0 14px;border-radius:12px;border:0;font-weight:700" data-act="cmonth" data-v="-1" aria-label="Mois précédent">‹</button><b>'+MOISL[m]+' '+y+'</b><button class="b-no" style="min-height:40px;padding:0 14px;border-radius:12px;border:0;font-weight:700" data-act="cmonth" data-v="1" aria-label="Mois suivant">›</button></div>':'';
+  const total=b.reduce((a,x)=>a+x.kwh,0);
+  return `
+  <section class="card">
+    <div class="toggles">
+      <div class="seg" role="group" aria-label="Période">
+        <button data-act="cview" data-v="mois" aria-pressed="${S.cview!=='jours'}">Mois</button>
+        <button data-act="cview" data-v="jours" aria-pressed="${S.cview==='jours'}">Jours</button>
+      </div>
+      <div class="seg" role="group" aria-label="Unité">
+        <button data-act="cunit" data-v="eur" aria-pressed="${eur}">Euros</button>
+        <button data-act="cunit" data-v="kwh" aria-pressed="${!eur}">kWh</button>
+      </div>
+    </div>
+  </section>
+  <section class="card cdetail">
+    <div class="sub">${title}</div>
+    <div class="big num">${eur?nf(sel.kwh*S.tariff)+' € TTC':nf(sel.kwh)+' kWh'}</div>
+    <div style="text-align:left">${lines}</div>
+  </section>
+  <section class="card">
+    ${monthNav}
+    <div class="cbars${S.cview==='jours'?' days':''}" id="cbars">${bars}</div>
+    <p class="note">${S.cview==='jours'?'Total du mois':'12 derniers mois'} : ${fmt(total)}. Coût calculé au tarif de ${nf(S.tariff,4)} €/kWh (à régler dans Réglages). Consommation de la borne seulement, sans l'abonnement de la maison.${S.cview!=='jours'?' Pointillés : prévision du mois en cours. Touche deux fois un mois pour voir ses jours.':''}</p>
+    <p class="note">Historique archivé depuis le 24 décembre 2026 : Tuya ne garde que 7 jours, Voltia les conserve désormais toutes les 30 minutes.</p>
+  </section>`;
+}
+function scrollBars(){requestAnimationFrame(()=>{const c=$('cbars');if(!c)return;const p=c.querySelector('[aria-pressed="true"]');if(p)p.scrollIntoView({block:'nearest',inline:'center'})})}
 function histHTML(){
   if(liveOn()){
     if(!HIST.loaded&&!HIST.loading&&!HIST.err)setTimeout(()=>loadHist(),0);
-    return '<p class="demo live-ok">Séances réelles lues sur ta borne (7 derniers jours conservés par Tuya).</p>'+realHist();
+    const tabs='<div class="seg" role="group" aria-label="Affichage" style="margin-bottom:4px"><button data-act="hist" data-v="conso" aria-pressed="'+(S.hist==='conso')+'">Consommation</button><button data-act="hist" data-v="sessions" aria-pressed="'+(S.hist!=='conso')+'">Séances</button></div>';
+    if(S.hist==='conso')return tabs+consoHTML();
+    return tabs+'<p class="demo live-ok">Séances réelles lues sur ta borne (7 derniers jours conservés par Tuya).</p>'+realHist();
   }
   return '<p class="demo">Exemple : connecte la borne dans Réglages pour voir tes vraies séances.</p>'+demoHist();
 }
@@ -710,7 +809,7 @@ function setHTML(){
   </section>
   <section class="card">
     <h2>Alertes</h2>
-    <div class="row"><div class="l"><b>Notifications téléphone verrouillé</b><span>${S.push?'Actives (v27) : 25, 50, 75, 100 % puis fin de charge':'Le serveur te prévient pendant la charge, même appli fermée'}</span></div>
+    <div class="row"><div class="l"><b>Notifications téléphone verrouillé</b><span>${S.push?'Actives (v28) : 25, 50, 75, 100 % puis fin de charge':'Le serveur te prévient pendant la charge, même appli fermée'}</span></div>
       <label class="sw"><input type="checkbox" id="pushsw" ${S.push?'checked':''} aria-label="Notifications de charge"><i></i></label></div>
     ${S.push?'<div class="two" style="margin-top:8px"><button class="b-no" data-act="pushtest">Tester la notification</button></div>':''}
     <div class="row"><div class="l"><b>Fin de charge</b><span>Prévient quand la charge est terminée ou arrêtée (application ouverte)</span></div>
@@ -718,7 +817,7 @@ function setHTML(){
     <div class="row"><div class="l"><b>Température trop haute</b><span>Prévient et réduit le courant au-delà de 60 °C</span></div>
       <label class="sw"><input type="checkbox" id="talert" ${S.tempAlert?'checked':''} aria-label="Alerte de température"><i></i></label></div>
   </section>
-  <p style="text-align:center;font-weight:800;font-size:17px;margin:14px 0;color:var(--ink)">Voltia · version 27</p>
+  <p style="text-align:center;font-weight:800;font-size:17px;margin:14px 0;color:var(--ink)">Voltia · version 28</p>
   <section class="card">
     <button class="btn2" data-act="tech" aria-expanded="${S.tech}"><span>Détails techniques</span><span aria-hidden="true">${S.tech?'−':'+'}</span></button>
     ${S.tech?`<dl class="tech">
@@ -797,6 +896,14 @@ document.addEventListener('click',e=>{
   if(a==='pal'){S.pal=v;applyPal()}
   if(a==='pushtest'){testPush();return}
   if(a==='reload'){loadHist(true);return}
+  if(a==='creload'){loadConso(true);return}
+  if(a==='cview'){S.cview=v;S.csel='';persist();render();scrollBars();return}
+  if(a==='cunit'){S.cunit=v;persist();render();scrollBars();return}
+  if(a==='csel'){
+    if(S.cview!=='jours'&&S.csel===v){const [yy,mm]=v.split('-');S.cview='jours';S.cmonth=yy+'-'+mm;S.csel=''}else S.csel=v;
+    persist();render();scrollBars();return}
+  if(a==='cmonth'){const now=parisParts(Date.now());let [yy,mm]=(S.cmonth||(now.y+'-'+now.m)).split('-').map(Number);mm+=+v;if(mm<0){mm=11;yy--}if(mm>11){mm=0;yy++}
+    if(yy>now.y||(yy===now.y&&mm>now.m))return;S.cmonth=yy+'-'+mm;S.csel='';persist();render();scrollBars();return}
   render();
 });
 document.addEventListener('change',e=>{
