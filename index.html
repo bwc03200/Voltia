@@ -329,6 +329,22 @@ async function testPush(){
   catch(e){toast('Test impossible : '+e.message)}
 }
 function estPct(){return Math.max(0,Math.min(100,S.pct0+(S.energy*EFF)/Math.max(1,S.cap)*100))}
+// Recale le début de la courbe sur l'heure réelle de branchement lue dans le journal de la borne
+// (sinon, si l'appli est ouverte en cours de charge, la courbe et la durée partaient de l'ouverture).
+let syncing=false;
+async function syncStart(){
+  if(syncing||!S.ser)return;syncing=true;
+  try{
+    const r=await relay('history',{days:1});
+    const run=((r&&r.sessions)||[]).find(x=>x.end===null);
+    if(run&&S.ser&&!S.ser.synced){
+      const off=Math.round((S.ser.t0-run.start)/1000);
+      if(off>20){S.ser.p=S.ser.p.map(a=>[a[0]+off,a[1],a[2]]);S.ser.t0=run.start}
+      if(!S.ser.p.length||S.ser.p[0][0]>0)S.ser.p.unshift([0,null,0]);
+      S.ser.synced=true;S.elapsed=Math.round((Date.now()-S.ser.t0)/1000);persist();live.cl='';live();
+    }
+  }catch(e){}finally{syncing=false}
+}
 function addPoint(){
   if(!S.ser||!S.ser.p)S.ser={t0:Date.now(),p:[]};
   const p=S.ser.p,now=Date.now();
@@ -370,7 +386,7 @@ function applyLive(d){
   if(typeof d.ampsSet==='number')S.amps=Math.max(6,Math.min(S.maxAmps,d.ampsSet));
   if(typeof d.energySession==='number')S.energy=d.energySession;
   if(charging){
-    addPoint();syncWatch();
+    addPoint();syncWatch();if(S.ser&&!S.ser.synced)syncStart();
     if(!S.alerted100&&estPct()>=100){S.alerted100=true;alertUser('Batterie estimée à 100 %','La charge devrait bientôt se terminer.')}
   }
   if(wasOn&&!charging){
@@ -452,13 +468,13 @@ function chartHTML(){
   const p=(S.ser&&S.ser.p)||[];
   if(!LIVE.on)return '<p class="note">Connecte la borne dans Réglages pour tracer la courbe en direct.</p>';
   if(p.length<2)return '<p class="note">La courbe apparaît dès que la charge tourne et que deux mesures sont reçues.</p>';
-  const W=320,H=150,L=26,R=30,T=8,B=20,tEnd=Math.max(p[p.length-1][0],300);
+  const W=320,H=150,L=38,R=30,T=8,B=20,tEnd=Math.max(p[p.length-1][0],300);
   const mx=Math.max(Math.ceil(S.maxAmps*V/1000),1);
   const X=t=>(L+(W-L-R)*t/tEnd).toFixed(1),Yk=k=>(T+(H-T-B)*(1-Math.min(k,mx)/mx)).toFixed(1),Yp=v=>(T+(H-T-B)*(1-v/100)).toFixed(1);
-  const kl=p.map(a=>X(a[0])+','+Yk(a[1])).join(' ');
+  const kl=p.filter(a=>typeof a[1]==='number').map(a=>X(a[0])+','+Yk(a[1])).join(' ');
   const pl=p.map(a=>X(a[0])+','+Yp(Math.min(100,S.pct0+a[2]*EFF/Math.max(1,S.cap)*100))).join(' ');
   const g=[0,50,100].map(v=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Yp(v)+'" y2="'+Yp(v)+'" stroke="var(--line)" stroke-width="1"/><text x="'+(W-R+4)+'" y="'+(+Yp(v)+3)+'" font-size="9" fill="var(--muted)">'+v+' %</text>').join('');
-  const kt=[0,mx].map(v=>'<text x="'+(L-4)+'" y="'+(+Yk(v)+3)+'" font-size="9" text-anchor="end" fill="var(--muted)">'+v+'</text>').join('');
+  const kt=[0,mx].map(v=>'<text x="'+(L-4)+'" y="'+(+Yk(v)+3)+'" font-size="9" text-anchor="end" fill="var(--muted)">'+v+(v?' kW':'')+'</text>').join('');
   const m=Math.round(tEnd/60);
   return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Puissance en kW et batterie estimée en pourcentage depuis le début de la charge" style="width:100%;height:auto;display:block">'+g+kt+
    '<polyline points="'+pl+'" fill="none" stroke="var(--stop)" stroke-width="2" stroke-dasharray="5 3" stroke-linejoin="round"/>'+
@@ -502,7 +518,7 @@ function homeHTML(){
       <div style="width:90px"><input class="field num" id="pct0" type="number" inputmode="numeric" min="0" max="100" step="1" value="${S.pct0}" aria-label="Niveau de batterie au branchement en pourcentage"></div></div>
     <div class="row"><div class="l"><b>Capacité de la batterie</b><span>En kWh, voir la fiche de ta voiture</span></div>
       <div style="width:90px"><input class="field num" id="cap" type="number" inputmode="decimal" min="1" step="0.1" value="${S.cap}" aria-label="Capacité de la batterie en kilowattheures"></div></div>
-    <p class="note">La borne ne lit pas la vraie batterie : c'est une estimation (niveau au branchement + énergie reçue, avec 10 % de pertes). La fin de charge, elle, est détectée par la borne.</p>
+    <p class="note">La borne ne voit pas la batterie de la voiture : le pourcentage est calculé à partir du niveau saisi au branchement et des ${nf(S.energy)} kWh reçus (10 % de pertes comptées). Saisis le niveau affiché par la voiture au moment de brancher. La courbe part de l'heure réelle de branchement.</p>
   </section>
   <section class="card" aria-labelledby="h-speed">
     <h2 id="h-speed">Vitesse de charge</h2>
@@ -619,7 +635,7 @@ function setHTML(){
   </section>
   <section class="card">
     <h2>Alertes</h2>
-    <div class="row"><div class="l"><b>Notifications téléphone verrouillé</b><span>${S.push?'Actives (v24) : 25, 50, 75, 100 % puis fin de charge':'Le serveur te prévient pendant la charge, même appli fermée'}</span></div>
+    <div class="row"><div class="l"><b>Notifications téléphone verrouillé</b><span>${S.push?'Actives (v25) : 25, 50, 75, 100 % puis fin de charge':'Le serveur te prévient pendant la charge, même appli fermée'}</span></div>
       <label class="sw"><input type="checkbox" id="pushsw" ${S.push?'checked':''} aria-label="Notifications de charge"><i></i></label></div>
     ${S.push?'<div class="two" style="margin-top:8px"><button class="b-no" data-act="pushtest">Tester la notification</button></div>':''}
     <div class="row"><div class="l"><b>Fin de charge</b><span>Prévient quand la charge est terminée ou arrêtée (application ouverte)</span></div>
@@ -627,7 +643,7 @@ function setHTML(){
     <div class="row"><div class="l"><b>Température trop haute</b><span>Prévient et réduit le courant au-delà de 60 °C</span></div>
       <label class="sw"><input type="checkbox" id="talert" ${S.tempAlert?'checked':''} aria-label="Alerte de température"><i></i></label></div>
   </section>
-  <p style="text-align:center;font-weight:800;font-size:17px;margin:14px 0;color:var(--ink)">Voltia · version 24</p>
+  <p style="text-align:center;font-weight:800;font-size:17px;margin:14px 0;color:var(--ink)">Voltia · version 25</p>
   <section class="card">
     <button class="btn2" data-act="tech" aria-expanded="${S.tech}"><span>Détails techniques</span><span aria-hidden="true">${S.tech?'−':'+'}</span></button>
     ${S.tech?`<dl class="tech">
