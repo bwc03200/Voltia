@@ -59,6 +59,7 @@ h1,h2,h3{text-wrap:balance}
 .top h1{font-family:var(--font-display);font-weight:700;font-size:26px;letter-spacing:-.02em}
 .online{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--accent-text);font-weight:600;background:var(--accent-soft);padding:6px 12px 6px 10px;border-radius:99px;white-space:nowrap}
 .online.off{color:var(--stop);background:var(--stop-soft)}.online.off .dot{background:var(--stop);animation:none}.online.wait{color:var(--muted);background:var(--line)}.online.wait .dot{background:var(--muted);animation:none}
+.note.sch:empty{display:none}.note.sch.ok{color:var(--accent-text);font-weight:600}.note.sch.warn{color:var(--warn,#c77700);font-weight:600}.note.sch.err{color:var(--stop);font-weight:600}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 var(--glow);animation:ping 2.4s ease-out infinite}
 @keyframes ping{70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
 #view{flex:1;overflow-y:auto;padding:8px 16px 24px;display:flex;flex-direction:column;gap:24px;min-width:0;scroll-behavior:smooth}
@@ -236,16 +237,58 @@ const LIVE={on:false,data:null,err:'',ok:false,t:null,sig:'',lastOn:false};
 let KD='';
 const HIST={loading:false,loaded:false,err:'',sessions:[],t:0};
 let schLoaded=false;
+// Programmation heures creuses : enregistrée sur le relais Supabase, qui pilote la borne chaque minute.
+const SCH={msg:'',kind:'',last:null,saving:false};
+const t5=v=>String(v||'').slice(0,5);
+function applySch(r){
+  if(!r)return false;
+  const before=[S.sched,S.from,S.to].join('|');
+  S.sched=!!r.enabled;if(r.from_time)S.from=t5(r.from_time);if(r.to_time)S.to=t5(r.to_time);
+  SCH.last=r.last_action?{a:r.last_action,t:r.last_action_at}:null;
+  persist();return before!==[S.sched,S.from,S.to].join('|');
+}
 async function loadSchedule(){
   if(schLoaded||!LIVE.on)return;
   try{const r=await relay('get_schedule');schLoaded=true;
-    if(r){S.sched=!!r.enabled;if(r.from_time)S.from=r.from_time;if(r.to_time)S.to=r.to_time;persist();render()}
+    const typing=document.activeElement&&/^(INPUT)$/.test(document.activeElement.tagName);
+    if(applySch(r)&&!typing&&!schTimer)render();
   }catch(e){}
 }
-async function saveSchedule(){
-  if(!LIVE.on)return;
-  try{await relay('set_schedule',{enabled:S.sched,from:S.from,to:S.to});persist()}
-  catch(e){toast('Programmation non enregistrée : '+e.message)}
+let schTimer=null;
+function saveSchedule(){
+  // Le sélecteur d'heure envoie plusieurs changements pendant qu'on le tourne : on attend qu'il se stabilise.
+  clearTimeout(schTimer);
+  if(!LIVE.on){SCH.kind='err';SCH.msg='Active « Pilotage en direct » dans Réglages pour que la borne suive ce planning.';schMsg();return}
+  SCH.kind='';SCH.msg='Enregistrement…';schMsg();
+  schTimer=setTimeout(async()=>{
+    schTimer=null;
+    if(S.from===S.to){SCH.kind='err';SCH.msg='Choisis une heure de fin différente de l\'heure de début.';schMsg();return}
+    try{
+      const r=await relay('set_schedule',{enabled:S.sched,from:t5(S.from),to:t5(S.to)});
+      applySch(r);
+      SCH.kind=r&&r.warning?'warn':'ok';
+      SCH.msg=r&&r.warning?'Planning enregistré, mais '+r.warning+'.':(S.sched?'Planning enregistré sur la borne.':'Programmation désactivée.');
+    }catch(e){
+      SCH.kind='err';SCH.msg='Pas enregistré : '+e.message+'. Réessaie dans un instant.';
+      schLoaded=false;loadSchedule();
+    }
+    render();
+  },900);
+}
+function schMsg(){const e=$('sch-msg');if(e){e.className='note sch '+SCH.kind;e.textContent=SCH.msg}}
+function nextSchText(){
+  const toM=v=>{const[h,m]=t5(v).split(':').map(Number);return h*60+m};
+  const d=new Date(),now=d.getHours()*60+d.getMinutes(),f=toM(S.from),t=toM(S.to);
+  const inWin=f<t?now>=f&&now<t:now>=f||now<t;
+  const H=v=>t5(v).replace(':',' h ');
+  if(inWin)return 'Dans la plage en ce moment : la borne charge jusqu\'à '+H(S.to)+(t<=now?' demain':'')+'.';
+  return 'Prochain démarrage : '+(f>now?'aujourd\'hui':'demain')+' à '+H(S.from)+', arrêt à '+H(S.to)+'.';
+}
+function lastSchText(){
+  if(!SCH.last||!SCH.last.t)return '';
+  const w={start:'démarrée',stop:'arrêtée',start_failed:'démarrage raté (borne hors ligne, nouvel essai chaque minute)',stop_failed:'arrêt raté (borne hors ligne, nouvel essai chaque minute)'}[SCH.last.a]||SCH.last.a;
+  const d=new Date(SCH.last.t);
+  return 'Dernière action automatique : '+w+' le '+d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'.';
 }
 async function loadHist(force){
   if(!LIVE.on||!LIVE.ok||HIST.loading)return;
@@ -567,10 +610,13 @@ function homeHTML(){
       <label class="sw"><input type="checkbox" id="sched" ${S.sched?'checked':''} aria-label="Charger en heures creuses"><i></i></label>
     </div>
     ${S.sched?`<div class="times">
-      <label>De<input class="field" type="time" id="from" value="${S.from}"></label>
-      <label>À<input class="field" type="time" id="to" value="${S.to}"></label>
+      <label>Début<input class="field" type="time" id="from" value="${t5(S.from)}"></label>
+      <label>Fin<input class="field" type="time" id="to" value="${t5(S.to)}"></label>
     </div>`:''}
-    ${S.sched&&liveOn()?'<p class="note">La borne démarre à '+S.from.replace(':',' h ')+' et s\'arrête à '+S.to.replace(':',' h ')+', tout seule. Tu peux la démarrer ou l\'arrêter à la main : le prochain horaire reprend la main.</p>':''}
+    ${S.sched?'<p class="note" style="color:var(--ink);font-weight:600">'+nextSchText()+'</p>':''}
+    ${S.sched&&liveOn()?'<p class="note">La borne démarre et s\'arrête toute seule, même téléphone éteint. Branche la voiture avant l\'heure de début. Tu peux démarrer ou arrêter à la main : l\'horaire suivant reprend la main.'+(lastSchText()?'<br>'+lastSchText():'')+'</p>':''}
+    ${S.sched&&!LIVE.on?'<p class="note sch warn">Active « Pilotage en direct » dans Réglages : sans lui, la borne ne reçoit pas ce planning.</p>':''}
+    <p class="note sch ${SCH.kind}" id="sch-msg" role="status" aria-live="polite">${SCH.msg}</p>
   </section>
   <section class="card" aria-labelledby="h-etat">
     <h2 id="h-etat">État de la borne</h2>
@@ -664,7 +710,7 @@ function setHTML(){
   </section>
   <section class="card">
     <h2>Alertes</h2>
-    <div class="row"><div class="l"><b>Notifications téléphone verrouillé</b><span>${S.push?'Actives (v26) : 25, 50, 75, 100 % puis fin de charge':'Le serveur te prévient pendant la charge, même appli fermée'}</span></div>
+    <div class="row"><div class="l"><b>Notifications téléphone verrouillé</b><span>${S.push?'Actives (v27) : 25, 50, 75, 100 % puis fin de charge':'Le serveur te prévient pendant la charge, même appli fermée'}</span></div>
       <label class="sw"><input type="checkbox" id="pushsw" ${S.push?'checked':''} aria-label="Notifications de charge"><i></i></label></div>
     ${S.push?'<div class="two" style="margin-top:8px"><button class="b-no" data-act="pushtest">Tester la notification</button></div>':''}
     <div class="row"><div class="l"><b>Fin de charge</b><span>Prévient quand la charge est terminée ou arrêtée (application ouverte)</span></div>
@@ -672,7 +718,7 @@ function setHTML(){
     <div class="row"><div class="l"><b>Température trop haute</b><span>Prévient et réduit le courant au-delà de 60 °C</span></div>
       <label class="sw"><input type="checkbox" id="talert" ${S.tempAlert?'checked':''} aria-label="Alerte de température"><i></i></label></div>
   </section>
-  <p style="text-align:center;font-weight:800;font-size:17px;margin:14px 0;color:var(--ink)">Voltia · version 26</p>
+  <p style="text-align:center;font-weight:800;font-size:17px;margin:14px 0;color:var(--ink)">Voltia · version 27</p>
   <section class="card">
     <button class="btn2" data-act="tech" aria-expanded="${S.tech}"><span>Détails techniques</span><span aria-hidden="true">${S.tech?'−':'+'}</span></button>
     ${S.tech?`<dl class="tech">
@@ -756,8 +802,8 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='sched'){S.sched=t.checked;render();saveSchedule()}
-  else if(t.id==='from'){S.from=t.value||S.from;persist();saveSchedule()}
-  else if(t.id==='to'){S.to=t.value||S.to;persist();saveSchedule()}
+  else if(t.id==='from'){if(t.value){S.from=t.value;persist();saveSchedule()}}
+  else if(t.id==='to'){if(t.value){S.to=t.value;persist();saveSchedule()}}
   else if(t.id==='tariff'){const n=parseFloat(String(t.value).replace(',','.'));if(n>=0)S.tariff=n;render()}
   else if(t.id==='pct0'){const n=parseFloat(String(t.value).replace(',','.'));if(n>=0&&n<=100){S.pct0=n;S.alerted100=false;if(S.charging)syncWatch()}render()}
   else if(t.id==='cap'){const n=parseFloat(String(t.value).replace(',','.'));if(n>=1){S.cap=n;if(S.charging)syncWatch()}render()}
