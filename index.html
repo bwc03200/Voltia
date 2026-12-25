@@ -142,6 +142,7 @@ h1,h2,h3{text-wrap:balance}
 </div>
 <div id="sheet-root"></div>
 <div id="toast-root" aria-live="polite"></div>
+<div id="onb-root"></div>
 
 <style>
 .hero{display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 16px 16px;background:radial-gradient(120% 80% at 50% 0%,var(--accent-soft),var(--card) 70%)}
@@ -323,6 +324,36 @@ button.ecocard{cursor:pointer;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
 .eco-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .eco-g div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 6px;text-align:center;display:grid}
 .eco-g b{font-family:var(--font-display);font-size:16px}.eco-g span{font-size:11.5px;color:var(--muted)}
+#onb-root .ob{position:fixed;inset:0;z-index:50;background:radial-gradient(120% 60% at 50% 0%,var(--accent-soft),transparent 70%),var(--bg);display:flex;justify-content:center;animation:fade .26s ease-out both}
+.ob.out{animation:unfade .2s ease-in both}
+.ob-in{width:100%;max-width:480px;display:flex;flex-direction:column;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));overflow-y:auto}
+.ob-in.fw{animation:obf .28s cubic-bezier(.2,.8,.2,1) both}.ob-in.bw{animation:obb .22s cubic-bezier(.2,.8,.2,1) both}
+@keyframes obf{from{opacity:0;transform:translateX(32px)}}@keyframes obb{from{opacity:0;transform:translateX(-32px)}}
+.ob-vis{position:relative;flex:1 1 auto;min-height:220px;display:grid;place-items:center}
+.ob-vis .car{width:100%;max-width:400px;margin:0;position:relative;z-index:1}
+.ob-glow{position:absolute;width:80%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,var(--glow),transparent);filter:blur(8px)}
+.ob-vis.sm{flex:0 0 auto;min-height:0;padding:24px 0 8px}
+.ob-badge{width:96px;height:96px;border-radius:28px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-text);box-shadow:0 18px 40px -16px var(--glow)}
+.ob-badge svg{width:46px;height:46px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ob-body{display:flex;flex-direction:column;gap:8px;padding-top:24px}
+.ob-body h1{font-family:var(--font-display);font-size:32px;line-height:1.1;font-weight:800;letter-spacing:-.02em;margin-top:8px}
+.ob-body>p{font-size:16.5px;line-height:1.5;color:var(--ink);opacity:.82}
+.ob-dots{display:flex;gap:8px}.ob-dots i{width:8px;height:8px;border-radius:99px;background:var(--line);transition:width .24s cubic-bezier(.2,.8,.2,1),background .24s ease-out}.ob-dots i.on{width:24px;background:var(--accent-text)}
+.ob-choices{display:grid;gap:16px;margin-top:16px}
+.ob-ch{all:unset;cursor:pointer;display:grid;gap:4px;padding:16px;border-radius:18px;border:1.5px solid var(--line);background:var(--card);position:relative}
+.ob-ch b{font-size:16.5px}.ob-ch span{font-size:14px;color:var(--ink);opacity:.75}
+.ob-ch em{font-style:normal;font-size:12.5px;font-weight:700;color:var(--accent-text);margin-top:4px}
+.ob-ch[aria-checked="true"]{border-color:var(--accent-text);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent-text) 22%,transparent)}
+.ob-ch[aria-checked="true"]::after{content:"";position:absolute;top:16px;right:16px;width:18px;height:18px;border-radius:50%;background:var(--accent-text);box-shadow:inset 0 0 0 4px var(--card)}
+.ob-ch:focus-visible{outline:3px solid var(--accent)}
+.ob-f{display:grid;gap:8px;margin-top:16px}.ob-f span{font-size:14px;font-weight:600}
+.ob-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ob-ok{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--accent-text);margin-top:8px}.ob-ok svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.ob-foot{display:grid;gap:8px;padding-top:24px}
+.ob-cta{min-height:58px;border:0;border-radius:18px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:17px;cursor:pointer;box-shadow:0 12px 28px -12px var(--glow);transition:transform .12s ease-out,opacity .2s ease-out}
+.ob-cta:active{transform:scale(.98)}.ob-cta:disabled{opacity:.45;cursor:default;box-shadow:none}
+.ob-link{all:unset;cursor:pointer;text-align:center;padding:12px;font-weight:600;font-size:15px;color:var(--ink);opacity:.8}
+.ob-link:focus-visible,.ob-cta:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .offcard{background:var(--card);border:1px solid color-mix(in srgb,var(--stop) 35%,var(--line));border-radius:20px;padding:14px 16px;display:grid;gap:10px}
 .offcard.flash{animation:ocf .3s ease-out}
 @keyframes ocf{from{transform:translateY(-6px);opacity:.4}}
@@ -1132,7 +1163,7 @@ function setHTML(){
   </section>
   <div class="sgl">Notifications</div>
   <section class="card sgroup">
-    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v39) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
+    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v40) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
     ${S.push?sRow({ic:'send',t:'Tester la notification',act:'pushtest'}):''}
     ${sRow({ic:'flag',t:'Fin de charge',sub:'Quand l\'appli est ouverte',sw:'nfy',on:S.notif})}
     ${sRow({ic:'temp',t:'Température trop haute',sub:'Au-delà de 60 °C',sw:'talert',on:S.tempAlert})}
@@ -1143,9 +1174,50 @@ function setHTML(){
   </section>
   <div class="sgl">À propos</div>
   <section class="card sgroup">
+    ${sRow({ic:'flag',t:'Revoir l\'accueil',sub:'Les 3 écrans de bienvenue',act:'onb-again'})}
     ${sRow({ic:'chip',t:'Détails techniques',sub:'Signal, tension, données reçues',v:'tech'})}
   </section>
-  <p class="sver">Voltia · version 39<br><span>BWC Studio</span></p>`;
+  <p class="sver">Voltia · version 40<br><span>BWC Studio</span></p>`;
+}
+// ---------- Accueil à la première ouverture (3 écrans) ----------
+let onbDir=1;
+function onbHTML(){
+  const st=S.onbStep||0,lk=hasKey(),demo=S.onbDemo===true;
+  const dots='<div class="ob-dots" aria-label="Étape '+(st+1)+' sur 3">'+[0,1,2].map(i=>'<i class="'+(i===st?'on':'')+'"></i>').join('')+'</div>';
+  let vis,body,cta,sec='';
+  if(st===0){
+    vis='<div class="ob-vis"><div class="ob-glow"></div>'+CAR+'</div>';
+    body='<h1>Ta borne, dans ta poche</h1><p>Démarre, arrête et programme la recharge de ta voiture. Suis la batterie, le coût et tes économies en direct.</p>';
+    cta='<button class="ob-cta" data-act="onb-next">Commencer</button>';
+    sec='<button class="ob-link" data-act="onb-skip">Passer l\'accueil</button>';
+  }else if(st===1){
+    vis='<div class="ob-vis sm"><span class="ob-badge">'+SI.plug+'</span></div>';
+    body='<h1>Connecte ta borne</h1><p>Choisis comment utiliser Voltia. Tu pourras changer plus tard dans Réglages.</p>'+
+      '<div class="ob-choices" role="radiogroup" aria-label="Mode">'+
+      '<button class="ob-ch" role="radio" aria-checked="'+!demo+'" data-act="onb-mode" data-v="live"><b>Ma vraie borne</b><span>Avec la clé Voltia choisie dans Supabase</span><em>Conseillé pour toi</em></button>'+
+      '<button class="ob-ch" role="radio" aria-checked="'+demo+'" data-act="onb-mode" data-v="demo"><b>Essayer en démo</b><span>Des valeurs d\'exemple, rien n\'est envoyé</span></button></div>'+
+      (!demo?'<label class="ob-f"><span>Clé Voltia</span><input class="field" id="vkey" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="-webkit-text-security:disc" placeholder="'+(lk?'Clé déjà enregistrée':'Colle ta clé ici')+'" aria-label="Clé Voltia"></label>'+(lk?'<p class="ob-ok">'+SI.plug+' Clé enregistrée sur ce téléphone</p>':''):'');
+    cta='<button class="ob-cta" data-act="onb-next" '+(!demo&&!lk?'disabled':'')+'>Continuer</button>';
+    sec='<button class="ob-link" data-act="onb-back">Retour</button>';
+  }else{
+    vis='<div class="ob-vis sm"><span class="ob-badge">'+SI.car+'</span></div>';
+    body='<h1>Ta voiture</h1><p>Pour estimer la batterie, l\'heure de fin et le coût de chaque charge.</p>'+
+      '<label class="ob-f"><span>Nom de la voiture</span><input class="field" id="carname" type="text" maxlength="24" value="'+(S.carName||'').replace(/"/g,'&quot;')+'" placeholder="Ma voiture"></label>'+
+      '<div class="ob-2"><label class="ob-f"><span>Batterie (kWh)</span><input class="field num" id="cap" type="number" inputmode="decimal" min="1" step="0.1" value="'+S.cap+'"></label>'+
+      '<label class="ob-f"><span>Prix du kWh (€)</span><input class="field num" id="tariff" type="number" inputmode="decimal" min="0" step="0.0001" value="'+S.tariff+'"></label></div>';
+    cta='<button class="ob-cta" data-act="onb-done">C\'est parti</button>';
+    sec='<button class="ob-link" data-act="onb-back">Retour</button>';
+  }
+  return '<div class="ob" role="dialog" aria-modal="true" aria-label="Bienvenue dans Voltia"><div class="ob-in '+(onbDir>0?'fw':'bw')+'" key="'+st+'">'+vis+'<div class="ob-body">'+dots+body+'</div><div class="ob-foot">'+cta+sec+'</div></div></div>';
+}
+function renderOnb(){const r=$('onb-root');if(!r)return;r.innerHTML=S.onb?'':onbHTML()}
+function onbGo(n){onbDir=n>(S.onbStep||0)?1:-1;S.onbStep=n;renderOnb()}
+function onbFinish(){
+  const r=$('onb-root'),o=r&&r.querySelector('.ob');S.onb=true;persist();
+  if(S.onbDemo===false&&hasKey()){ls.set(RK.on,'1');startLive()}
+  render();
+  if(!o||matchMedia('(prefers-reduced-motion: reduce)').matches){renderOnb();return}
+  o.classList.add('out');setTimeout(renderOnb,200);
 }
 function setSheet(k){
   if(k==='conn'){const lk=hasKey();const st=!LIVE.on?'Désactivée':liveOn()?'Connectée':LIVE.err?LIVE.err:'Connexion…';return `<h2>Connexion à la borne</h2>
@@ -1241,6 +1313,11 @@ document.addEventListener('click',e=>{
   if(a==='rmphoto'){ls.del(PHOTO_K);carPhoto='';render();return}
   if(a==='sheet'){try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}togglePanel(v);return}
   if(a==='pclose'){closePanel();return}
+  if(a==='onb-next'){onbGo(Math.min(2,(S.onbStep||0)+1));return}
+  if(a==='onb-back'){onbGo(Math.max(0,(S.onbStep||0)-1));return}
+  if(a==='onb-skip'||a==='onb-done'){onbFinish();return}
+  if(a==='onb-mode'){S.onbDemo=v==='demo';renderOnb();return}
+  if(a==='onb-again'){S.onb=false;S.onbStep=0;onbDir=1;S.sheet='';persist();renderOnb();return}
   if(a==='eco-go'){S.hist='conso';S.cview='mois';S.csel='';go('hist');return}
   if(a==='stop'){S.askStop=0;$('sheet-root').innerHTML='';if(LIVE.on){return command('stop')}S.charging=false;return render()}
   if(a==='start'){try{if(S.notif&&window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}if(LIVE.on){return command('start')}S.charging=true;return render()}
@@ -1278,7 +1355,7 @@ document.addEventListener('change',e=>{
   else if(t.id==='nfy'){S.notif=t.checked;persist();if(t.checked&&window.Notification&&Notification.permission==='default'){try{Notification.requestPermission()}catch(e){}}}
   else if(t.id==='talert'){S.tempAlert=t.checked;persist()}
   else if(t.id==='live'){if(t.checked){ls.set(RK.on,'1');startLive()}else{ls.set(RK.on,'0');stopLive()}render()}
-  else if(t.id==='vkey'){const k=t.value.replace(/\s+/g,'');if(k){ls.set(RK.key,k);calcKD();t.value='';ls.set(RK.on,'1');startLive()}render()}
+  else if(t.id==='vkey'){const k=t.value.replace(/\s+/g,'');if(k){ls.set(RK.key,k);calcKD();t.value='';ls.set(RK.on,'1');startLive()}render();if(!S.onb)renderOnb()}
   else if(t.id==='vurl'){const u=t.value.trim();if(/^https:\/\//.test(u)){ls.set(RK.url,u)}else{ls.del(RK.url)}if(LIVE.on)startLive();render()}
 });
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('oc-help'))LIVE.ocOpen=e.target.open},true);
@@ -1288,9 +1365,10 @@ window.addEventListener('hashchange',()=>{const t=TABS.find(x=>x[3]===location.h
 function boot(d){
   if(!d&&!hot){try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}
   S=Object.assign({tab:'home',charging:true,amps:12,maxAmps:16,sched:false,from:'22:30',to:'06:30',tariff:0.25,tempAlert:true,pal:'indigo',cap:12.4,pct0:20,notif:true,ser:null,alerted100:false,elapsed:480,energy:0.27,hist:'conso',tech:false,carName:'Peugeot 408',cview:'mois',cunit:'eur',ecoKwh:17,ecoL:6.5,ecoP:2.10},d||{});S.sheet='';
+  if(S.onb===undefined)S.onb=hasKey();S.onbStep=0;
   const t=TABS.find(x=>x[3]===location.hash.slice(1));if(t)S.tab=t[0];
   if(hot&&hot.snapshot)hot.snapshot(()=>S);
-  applyPal();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyPal)}catch(e){}
+  applyPal();renderOnb();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyPal)}catch(e){}
   render();
   let n=0;
   setInterval(()=>{if(S.charging){S.elapsed+=1;if(!LIVE.on)S.energy+=kw()/3600}live();if(++n%5===0)persist()},1000);
