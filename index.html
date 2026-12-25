@@ -255,6 +255,35 @@ dl.tech dd{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 @keyframes slide{from{transform:translate(var(--dx,0),var(--dy,40px)) scale(var(--s0,1));opacity:0}}
 @keyframes unslide{to{transform:translate(var(--dx,0),var(--dy,40px)) scale(var(--s0,1));opacity:0}}
 @keyframes unfade{to{opacity:0}}
+.sgl{font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:6px 6px -6px}
+.sgroup{padding:4px 0;overflow:hidden}
+.srow{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;position:relative;min-height:60px;transition:background .15s ease-out}
+.srow+.srow::before{content:"";position:absolute;top:0;left:64px;right:0;border-top:1px solid var(--line)}
+.srow:active{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.srow:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;border-radius:12px}
+.si{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-text)}
+.si.red{background:var(--stop-soft);color:var(--stop)}.si.live{background:var(--accent-text);color:var(--card)}
+.si svg,.sc svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.st{flex:1;min-width:0;display:grid;gap:1px}.st b{font-size:15.5px;font-weight:600}
+.st small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv{font-size:14.5px;color:var(--muted);white-space:nowrap}
+.sc{color:var(--muted);opacity:.6;display:grid}
+.srow .sw{flex:none}
+.sv2{text-align:right;display:grid}.sv2 b{font-family:var(--font-display);font-size:16px}.sv2 small{font-size:12.5px;color:var(--muted)}
+.sess2{cursor:default}
+.shead{display:flex;align-items:center;gap:14px;padding:16px}
+.slogo{width:56px;height:56px;border-radius:16px;box-shadow:var(--shadow)}
+.shead b{display:block;font-family:var(--font-display);font-size:22px;font-weight:800}
+.sstat{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--muted);font-weight:600}
+.sstat i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.sstat.ok{color:var(--accent-text)}.sstat.ok i{background:var(--accent-text)}.sstat.bad{color:var(--stop)}.sstat.bad i{background:var(--stop)}
+.sver{text-align:center;font-weight:800;font-size:15px;margin:10px 0 4px;color:var(--ink)}.sver span{font-weight:500;font-size:12.5px;color:var(--muted)}
+.hsum{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:6px}
+.hsum b{display:block;font-family:var(--font-display);font-size:22px;font-weight:800}.hsum span{font-size:12.5px;color:var(--muted)}
+.palg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.palb{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;border:1.5px solid var(--line);font-weight:600}
+.palb[aria-pressed="true"]{border-color:var(--accent-text)}
+.sw3{width:24px;height:24px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px rgb(255 255 255 / .2)}
 .offcard{background:var(--card);border:1px solid color-mix(in srgb,var(--stop) 35%,var(--line));border-radius:20px;padding:14px 16px;display:grid;gap:10px}
 .offcard.flash{animation:ocf .3s ease-out}
 @keyframes ocf{from{transform:translateY(-6px);opacity:.4}}
@@ -816,6 +845,7 @@ function sheetBody(k){
     <div class="row"><div class="l"><b>Câble</b></div><div class="r">${cableTxt()}</div></div>
     <div class="row"><div class="l"><b>Courant</b></div><div class="r num">${S.charging?V+' V · '+nf(cur(),1)+' A':'Aucun courant'}</div></div>
     <div class="row"><div class="l"><b>Connexion</b></div><div class="r">${!LIVE.on?'Démonstration':liveOn()?'En direct':'Hors ligne'}</div></div>`;
+  const ss=setSheet(k);if(ss)return ss;
   if(k==='info')return `<h2>Comment c'est calculé</h2>
     <p class="sub">La borne ne voit pas la batterie de la voiture. Le pourcentage part du niveau saisi au branchement et ajoute les ${nf(S.energy)} kWh reçus, avec 10 % de pertes.</p>
     <p class="sub">L'heure de fin suppose que la puissance reste la même. La vraie fin est détectée par la borne et t'est notifiée.</p>
@@ -843,11 +873,11 @@ function realHist(){
   const days=[];
   ss.forEach(x=>{const d=fmtD(x.start);let g=days.find(y=>y.d===d);if(!g){g={d,l:[]};days.push(g)}g.l.push(x)});
   const tot=ss.reduce((a,x)=>a+x.kwh,0);
-  return '<p class="note">7 derniers jours · '+ss.length+' séance'+(ss.length>1?'s':'')+' · '+nf(tot)+' kWh · coût '+nf(tot*S.tariff)+' €</p>'+days.map(g=>{
+  return '<section class="card hsum"><div><b class="num">'+ss.length+'</b><span>séance'+(ss.length>1?'s':'')+'</span></div><div><b class="num">'+nf(tot,1)+'</b><span>kWh</span></div><div><b class="num">'+nf(tot*S.tariff)+' €</b><span>coût</span></div></section><p class="sgl" style="margin-top:4px">7 derniers jours</p>'+days.map(g=>{
     const k=g.l.reduce((a,x)=>a+x.kwh,0);
-    return '<div class="day">'+g.d+' <span>'+g.l.length+' séance'+(g.l.length>1?'s':'')+' · '+nf(k)+' kWh</span></div><section class="card">'+g.l.map(x=>{
+    return '<div class="day">'+g.d+' <span>'+nf(k)+' kWh</span></div><section class="card sgroup">'+g.l.map(x=>{
       const m=x.end?Math.max(1,Math.round((x.end-x.start)/60000)):null;
-      return '<div class="sess"><div><b>'+fmtT(x.start)+' → '+(x.end?fmtT(x.end):'en cours')+'</b><br><small>'+(m?durMin(m):'en cours')+'</small></div><div class="e num">'+nf(x.kwh)+' kWh</div></div>'}).join('')+'</section>'}).join('');
+      return '<div class="srow sess2"><span class="si '+(x.end?'':'live')+'" aria-hidden="true">'+SI.amp.replace('M12 14l4-4','M13 2 4 14h7l-1 8 9-12h-7z').replace('<path d="M3.3 17a9 9 0 1 1 17.4 0"/><circle cx="12" cy="14" r="1.6"/>','')+'</span><span class="st"><b class="num">'+fmtT(x.start)+' → '+(x.end?fmtT(x.end):'en cours')+'</b><small>'+(m?durMin(m):'Charge en cours')+'</small></span><span class="sv2 num"><b>'+nf(x.kwh)+' kWh</b><small>'+nf(x.kwh*S.tariff)+' €</small></span></div>'}).join('')+'</section>'}).join('');
 }
 // ---------- Consommation de la borne par mois / par jour (archive Supabase) ----------
 const CONSO={loading:false,loaded:false,err:'',rows:[],t:0};
@@ -933,7 +963,7 @@ function histHTML(){
     if(!HIST.loaded&&!HIST.loading&&!HIST.err)setTimeout(()=>loadHist(),0);
     const tabs='<div class="seg" role="group" aria-label="Affichage" style="margin-bottom:4px"><button data-act="hist" data-v="conso" aria-pressed="'+(S.hist==='conso')+'">Consommation</button><button data-act="hist" data-v="sessions" aria-pressed="'+(S.hist!=='conso')+'">Séances</button></div>';
     if(S.hist==='conso')return tabs+consoHTML();
-    return tabs+'<p class="demo live-ok">Séances réelles lues sur ta borne (7 derniers jours conservés par Tuya).</p>'+realHist();
+    return tabs+realHist();
   }
   return '<p class="demo">Exemple : connecte la borne dans Réglages pour voir tes vraies séances.</p>'+demoHist();
 }
@@ -970,53 +1000,84 @@ function demoHist(){
   ${S.hist==='sessions'?sessionsView:energyView}`;
 }
 
+// ---------- Réglages : liste groupée façon réglages du téléphone ----------
+const SI={
+ plug:'<svg viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v5"/></svg>',
+ amp:'<svg viewBox="0 0 24 24"><path d="M12 14l4-4"/><path d="M3.3 17a9 9 0 1 1 17.4 0"/><circle cx="12" cy="14" r="1.6"/></svg>',
+ euro:'<svg viewBox="0 0 24 24"><path d="M17 6.5A7 7 0 1 0 17 17.5"/><path d="M4 10h9M4 14h9"/></svg>',
+ car:'<svg viewBox="0 0 24 24"><path d="M5 16l1.5-5A2 2 0 0 1 8.4 9.5h7.2a2 2 0 0 1 1.9 1.5L19 16"/><rect x="3" y="15" width="18" height="4" rx="1.5"/><circle cx="7.5" cy="19.5" r="1.5"/><circle cx="16.5" cy="19.5" r="1.5"/></svg>',
+ bell:'<svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
+ flag:'<svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
+ temp:'<svg viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/></svg>',
+ pal:'<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.8-.5-1.1.3-2.2 1.5-2.2H17a4 4 0 0 0 4-4c0-5.5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.5" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>',
+ chip:'<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>',
+ send:'<svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>',
+ chev:'<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'
+};
+function sRow(o){
+  const ic='<span class="si '+(o.tone||'')+'" aria-hidden="true">'+SI[o.ic]+'</span>';
+  const txt='<span class="st"><b>'+o.t+'</b>'+(o.sub?'<small>'+o.sub+'</small>':'')+'</span>';
+  if(o.sw)return '<label class="srow">'+ic+txt+'<span class="sw"><input type="checkbox" id="'+o.sw+'" '+(o.on?'checked':'')+' '+(o.dis?'disabled':'')+' aria-label="'+o.t+'"><i></i></span></label>';
+  return '<button class="srow" data-act="'+(o.act||'sheet')+'" '+(o.v?'data-v="'+o.v+'"':'')+'>'+ic+txt+(o.val?'<span class="sv num">'+o.val+'</span>':'')+'<span class="sc" aria-hidden="true">'+SI.chev+'</span></button>';
+}
 function setHTML(){
   const lk=hasKey();
-  const st=!LIVE.on?'Désactivée':liveOn()?'Connectée':LIVE.err?LIVE.err:'Connexion…';
+  const st=!LIVE.on?'Désactivée':liveOn()?'Connectée':LIVE.err?'Hors ligne':'Connexion…';
+  const stc=!LIVE.on?'':liveOn()?'ok':'bad';
   return `
-  <section class="card">
-    <h2>Connexion à la borne</h2>
-    <div class="row"><div class="l"><b>Pilotage en direct</b><span>${st}</span></div>
+  <section class="card shead">
+    <img src="icons/logo-mark.png" alt="" class="slogo">
+    <div><b>Voltia</b><span class="sstat ${stc}"><i></i>Borne ${st.toLowerCase()}</span></div>
+  </section>
+  <div class="sgl">Borne</div>
+  <section class="card sgroup">
+    ${sRow({ic:'plug',t:'Connexion à la borne',sub:lk?'Clé enregistrée sur ce téléphone':'Clé à saisir une fois',val:st,v:'conn',tone:stc==='bad'?'red':''})}
+  </section>
+  <div class="sgl">Recharge</div>
+  <section class="card sgroup">
+    ${sRow({ic:'amp',t:'Intensité maximale',sub:'Ne dépasse jamais cette valeur',val:S.maxAmps+' A',v:'max'})}
+    ${sRow({ic:'euro',t:'Prix du kWh',sub:'Sert au coût et à la consommation',val:nf(S.tariff,4)+' €',v:'tariff'})}
+    ${sRow({ic:'car',t:'Voiture et batterie',sub:(S.carName||'Ma voiture').replace(/</g,'&lt;'),val:nf(S.cap,1)+' kWh',v:'batt'})}
+  </section>
+  <div class="sgl">Notifications</div>
+  <section class="card sgroup">
+    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v37) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
+    ${S.push?sRow({ic:'send',t:'Tester la notification',act:'pushtest'}):''}
+    ${sRow({ic:'flag',t:'Fin de charge',sub:'Quand l\'appli est ouverte',sw:'nfy',on:S.notif})}
+    ${sRow({ic:'temp',t:'Température trop haute',sub:'Au-delà de 60 °C',sw:'talert',on:S.tempAlert})}
+  </section>
+  <div class="sgl">Apparence</div>
+  <section class="card sgroup">
+    ${sRow({ic:'pal',t:'Couleurs',val:(PALS[S.pal||'indigo']||{}).n||'',v:'pal'})}
+  </section>
+  <div class="sgl">À propos</div>
+  <section class="card sgroup">
+    ${sRow({ic:'chip',t:'Détails techniques',sub:'Signal, tension, données reçues',v:'tech'})}
+  </section>
+  <p class="sver">Voltia · version 37<br><span>BWC Studio</span></p>`;
+}
+function setSheet(k){
+  if(k==='conn'){const lk=hasKey();const st=!LIVE.on?'Désactivée':liveOn()?'Connectée':LIVE.err?LIVE.err:'Connexion…';return `<h2>Connexion à la borne</h2>
+    <div class="row" style="padding-top:0"><div class="l"><b>Pilotage en direct</b><span>${st}</span></div>
       <label class="sw"><input type="checkbox" id="live" ${LIVE.on?'checked':''} ${lk?'':'disabled'} aria-label="Activer le pilotage en direct"><i></i></label></div>
-    <div class="row"><div class="l"><b>Clé Voltia</b><span>${lk?'Enregistrée sur cet appareil':'À saisir une fois (le mot de passe choisi dans Supabase)'}</span></div>
-      <div style="width:150px"><input class="field" id="vkey" name="voltia-cle" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" style="-webkit-text-security:disc" placeholder="${lk?'Remplacer la clé':'Clé'}" aria-label="Clé Voltia"></div></div>
+    <div class="row"><div class="l"><b>Clé Voltia</b><span>${lk?'Enregistrée sur ce téléphone':'Le mot de passe choisi dans Supabase'}</span></div>
+      <div style="width:150px"><input class="field" id="vkey" name="voltia-cle" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="-webkit-text-security:disc" placeholder="${lk?'Remplacer':'Clé'}" aria-label="Clé Voltia"></div></div>
     <div class="row"><div class="l"><b>Adresse du relais</b><span>Ne change pas sans raison</span></div></div>
-    <input class="field" id="vurl" type="url" value="${relayURL()}" aria-label="Adresse du relais" style="margin-top:6px;font-size:12px">
+    <input class="field" id="vurl" type="url" value="${relayURL()}" aria-label="Adresse du relais" style="font-size:12px">
     <p class="note num" id="kd">Empreinte de la clé : ${KD||'—'}</p>
-    <p class="note">La clé reste sur ce téléphone. Les identifiants Tuya, eux, ne quittent jamais le relais.</p>
-  </section>
-  <section class="card">
-    <h2>Palette</h2>
-    <div class="seg" role="group" aria-label="Palette de couleurs">${Object.keys(PALS).map(k=>`<button data-act="pal" data-v="${k}" aria-pressed="${(S.pal||'indigo')===k}">${PALS[k].n}</button>`).join('')}</div>
-    <p class="note">Change les couleurs tout de suite, sur ce téléphone.</p>
-  </section>
-  <section class="card">
-    <h2>Ma prise</h2>
-    <div class="row"><div class="l"><b>Intensité maximale</b><span>Ne dépasse jamais cette valeur</span></div>
-      <div class="seg" style="width:150px" role="group" aria-label="Intensité maximale">${[10,16].map(a=>`<button data-act="max" data-v="${a}" aria-pressed="${S.maxAmps===a}">${a} A</button>`).join('')}</div></div>
-    <div class="row"><div class="l"><b>Prix du kWh</b><span>Sert au coût estimé. Valeur d'exemple, à régler.</span></div>
-      <div style="width:110px"><input class="field num" id="tariff" type="number" inputmode="decimal" min="0" step="0.01" value="${S.tariff}" aria-label="Prix du kilowattheure en euros"></div></div>
-  </section>
-  <section class="card">
-    <h2>Alertes</h2>
-    <div class="row"><div class="l"><b>Notifications téléphone verrouillé</b><span>${S.push?'Actives (v36) : 25, 50, 75, 100 % puis fin de charge':'Le serveur te prévient pendant la charge, même appli fermée'}</span></div>
-      <label class="sw"><input type="checkbox" id="pushsw" ${S.push?'checked':''} aria-label="Notifications de charge"><i></i></label></div>
-    ${S.push?'<div class="two" style="margin-top:8px"><button class="b-no" data-act="pushtest">Tester la notification</button></div>':''}
-    <div class="row"><div class="l"><b>Fin de charge</b><span>Prévient quand la charge est terminée ou arrêtée (application ouverte)</span></div>
-      <label class="sw"><input type="checkbox" id="nfy" ${S.notif?'checked':''} aria-label="Alerte de fin de charge"><i></i></label></div>
-    <div class="row"><div class="l"><b>Température trop haute</b><span>Prévient et réduit le courant au-delà de 60 °C</span></div>
-      <label class="sw"><input type="checkbox" id="talert" ${S.tempAlert?'checked':''} aria-label="Alerte de température"><i></i></label></div>
-  </section>
-  <p style="text-align:center;font-weight:800;font-size:17px;margin:14px 0;color:var(--ink)">Voltia · version 36</p>
-  <section class="card">
-    <button class="btn2" data-act="tech" aria-expanded="${S.tech}"><span>Détails techniques</span><span aria-hidden="true">${S.tech?'−':'+'}</span></button>
-    ${S.tech?`<dl class="tech">
+    <p class="note">La clé reste sur ce téléphone. Les identifiants Tuya ne quittent jamais le relais.</p>`}
+  if(k==='max')return `<h2>Intensité maximale</h2><p class="sub">Le maximum que ta prise accepte. Voltia ne demandera jamais plus.</p>
+    <div class="seg" role="group" aria-label="Intensité maximale">${[10,16].map(a=>`<button data-act="max" data-v="${a}" aria-pressed="${S.maxAmps===a}">${a} A<small>≈ ${nf(a*V/1000,1)} kW</small></button>`).join('')}</div>`;
+  if(k==='tariff')return `<h2>Prix du kWh</h2><p class="sub">Le prix TTC de ton contrat d'électricité, sur ta facture.</p>
+    <div class="row"><div class="l"><b>Prix en €/kWh</b><span>Exemple : 0,1541</span></div><div style="width:120px"><input class="field num" id="tariff" type="number" inputmode="decimal" min="0" step="0.0001" value="${S.tariff}" aria-label="Prix du kilowattheure en euros"></div></div>`;
+  if(k==='pal')return `<h2>Couleurs</h2><div class="palg">${Object.keys(PALS).map(p=>`<button class="palb" data-act="pal" data-v="${p}" aria-pressed="${(S.pal||'indigo')===p}"><span class="sw3" style="background:${PALS[p].tc}"></span>${PALS[p].n}</button>`).join('')}</div>`;
+  if(k==='tech')return `<h2>Détails techniques</h2><dl class="tech">
       <dt>État du signal CP</dt><dd>${liveOn()&&LIVE.data.connection?LIVE.data.connection+' · '+(LIVE.data.state||''):'CP6 · charging'}</dd>
       <dt>Tension</dt><dd>${V} V</dd>
       <dt>Énergie de la séance</dt><dd id="s-e">${nf(S.energy)} kWh</dd>
       <dt>Température</dt><dd>${tempNow()===null?'non transmise':tempNow()+' °C'}${liveOn()&&LIVE.data.tempCode?' ('+LIVE.data.tempCode+')':''}</dd>
-      <dt>Version</dt><dd>SS_V1.0.2</dd>${liveOn()?`<dt>Source de la puissance</dt><dd>${LIVE.data.phaseFrom||'aucune'}</dd><dt>Données reçues</dt><dd style="font-size:11px;word-break:break-all">${(LIVE.data.codes||[]).join(', ')}</dd>`:''}</dl>`:''}
-  </section>`;
+      <dt>Version</dt><dd>SS_V1.0.2</dd>${liveOn()?`<dt>Source de la puissance</dt><dd>${LIVE.data.phaseFrom||'aucune'}</dd><dt>Données reçues</dt><dd style="font-size:11px;word-break:break-all">${(LIVE.data.codes||[]).join(', ')}</dd>`:''}</dl>`;
+  return '';
 }
 
 function render(){
