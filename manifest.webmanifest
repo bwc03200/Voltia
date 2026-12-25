@@ -11,8 +11,61 @@
   "background_color": "#101010",
   "theme_color": "#6321FB",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Démarrer la charge",
+      "short_name": "Démarrer",
+      "url": "./?a=start",
+      "icons": [
+        {
+          "src": "icons/sc-start.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Arrêter la charge",
+      "short_name": "Arrêter",
+      "url": "./?a=stop",
+      "icons": [
+        {
+          "src": "icons/sc-stop.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Historique et économies",
+      "short_name": "Historique",
+      "url": "./?a=hist",
+      "icons": [
+        {
+          "src": "icons/sc-hist.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

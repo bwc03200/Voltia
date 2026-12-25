@@ -629,6 +629,14 @@ function alertUser(title,body){
   notifyOS(title,body);
 }
 function liveOn(){return LIVE.on&&LIVE.ok&&LIVE.data&&LIVE.data.online!==false}
+const SC={pending:''};
+// Action demandée par un raccourci : exécutée dès que la vraie borne a répondu une première fois.
+function runShortcut(){
+  const a=SC.pending;if(!a||!LIVE.data)return;SC.pending='';S.tab='home';
+  if(LIVE.data.online===false){toast({kind:'off',title:'Borne hors ligne',text:'La commande du raccourci n\'a pas été envoyée.'});return}
+  if(a==='start'){if(S.charging)toast({kind:'info',title:'Déjà en charge'});else command('start')}
+  else if(a==='stop'){if(!S.charging)toast({kind:'info',title:'Aucune charge en cours'});else{S.askStop=Date.now();render();clearTimeout(S._as);S._as=setTimeout(()=>{if(S.askStop){S.askStop=0;render()}},8000)}}
+}
 function applyLive(d){
   // Tuya met quelques minutes à signaler une borne débranchée : après un refus "hors ligne", on la garde hors ligne
   // tant qu'aucune commande ne passe (3 min max).
@@ -665,6 +673,7 @@ function afterLive(){
   const sg=sigOf();
   const typing=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
   if(sg!==LIVE.sig&&!typing){LIVE.sig=sg;render()}else{LIVE.sig=sg;live();updatePill()}
+  if(SC.pending&&LIVE.ok)runShortcut();
 }
 async function poll(){
   if(!LIVE.on)return;
@@ -1172,7 +1181,7 @@ function setHTML(){
   </section>
   <div class="sgl">Notifications</div>
   <section class="card sgroup">
-    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v41) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
+    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v42) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
     ${S.push?sRow({ic:'send',t:'Tester la notification',act:'pushtest'}):''}
     ${sRow({ic:'flag',t:'Fin de charge',sub:'Quand l\'appli est ouverte',sw:'nfy',on:S.notif})}
     ${sRow({ic:'temp',t:'Température trop haute',sub:'Au-delà de 60 °C',sw:'talert',on:S.tempAlert})}
@@ -1186,7 +1195,7 @@ function setHTML(){
     ${sRow({ic:'flag',t:'Revoir l\'accueil',sub:'Les 3 écrans de bienvenue',act:'onb-again'})}
     ${sRow({ic:'chip',t:'Détails techniques',sub:'Signal, tension, données reçues',v:'tech'})}
   </section>
-  <p class="sver">Voltia · version 41<br><span>BWC Studio</span></p>`;
+  <p class="sver">Voltia · version 42<br><span>BWC Studio</span></p>`;
 }
 // ---------- Accueil à la première ouverture (3 écrans) ----------
 let onbDir=1;
@@ -1386,6 +1395,9 @@ function boot(d){
   if(!d&&!hot){try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}
   S=Object.assign({tab:'home',charging:true,amps:12,maxAmps:16,sched:false,from:'22:30',to:'06:30',tariff:0.25,tempAlert:true,pal:'indigo',cap:12.4,pct0:20,notif:true,ser:null,alerted100:false,elapsed:480,energy:0.27,hist:'conso',tech:false,carName:'Peugeot 408',cview:'mois',cunit:'eur',ecoKwh:17,ecoL:6.5,ecoP:2.10},d||{});S.sheet='';
   if(S.onb===undefined)S.onb=hasKey();S.onbStep=0;
+  // Raccourcis de l'icône (appui long) : ./?a=start | stop | hist
+  try{const q=new URLSearchParams(location.search).get('a');if(/^(start|stop|hist)$/.test(q)){SC.pending=q;history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
+  if(SC.pending==='hist'){S.tab='hist';S.hist='conso';SC.pending=''}
   const t=TABS.find(x=>x[3]===location.hash.slice(1));if(t)S.tab=t[0];
   if(hot&&hot.snapshot)hot.snapshot(()=>S);
   applyPal();renderOnb();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyPal)}catch(e){}
@@ -1395,6 +1407,7 @@ function boot(d){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LIVE.on)poll()});
   calcKD();
   if(ls.get(RK.on)==='1'&&hasKey())startLive();
+  else if(SC.pending){S.charging=SC.pending==='start';SC.pending='';render()}
 }
 if(hot&&hot.ready)hot.ready(boot);else boot();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!hot){
