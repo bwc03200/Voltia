@@ -275,7 +275,12 @@ dl.tech dd{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .seg .thumb{position:absolute;border-radius:12px;background:var(--card);box-shadow:0 1px 3px rgb(0 0 0 / .14);pointer-events:none}
 .seg.moving button[aria-pressed="true"]{background:transparent;box-shadow:none}
 .cta.busy{position:relative;overflow:hidden;cursor:progress}
-.cta.busy::after{content:"";position:absolute;left:0;bottom:0;height:5px;width:40%;background:currentColor;border-radius:99px;animation:run 1.1s ease-in-out infinite}
+.cta.busy::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(100deg,transparent 30%,rgb(255 255 255 / .32) 50%,transparent 70%);transform:translateX(-100%);animation:sweep 1.2s linear infinite;pointer-events:none}
+@keyframes sweep{to{transform:translateX(100%)}}
+.cta .spin{width:20px;height:20px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cta .try{font-size:13px;font-weight:600;opacity:.7}
+.cta.offl{background:var(--line);color:var(--ink);box-shadow:none}
 @keyframes run{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 .sk{height:14px;border-radius:8px;margin:16px 0;background:linear-gradient(90deg,var(--line) 30%,var(--card) 50%,var(--line) 70%) 0 0/300% 100%;animation:sk 1.4s linear infinite}
 .sk.short{width:60%}
@@ -543,13 +548,13 @@ const isOffline=m=>/2001|offline/i.test(String(m||''));
 async function command(action,extra){
   if(action==='stop')LIVE.userStop=true;if(action==='start')LIVE.userStop=false;
   const main=action==='start'||action==='stop';
-  if(main){if(LIVE.busy)return;LIVE.busy=action;render()}
+  if(main){if(LIVE.busy)return;LIVE.busy=action;LIVE.try=1;render()}
   let tries=0;
   for(;;){
     try{const r=await relay(action,extra);LIVE.offUntil=0;applyLive(r);break}
     catch(e){
       // La borne perd parfois le Wi-Fi quelques secondes : on réessaie 2 fois avant d'abandonner.
-      if(isOffline(e.message)&&tries<2){tries++;pill('wait','Reconnexion…');await new Promise(r=>setTimeout(r,4000));continue}
+      if(isOffline(e.message)&&tries<2){tries++;pill('wait','Reconnexion…');if(main){LIVE.try=tries+1;render()}await new Promise(r=>setTimeout(r,4000));continue}
       LIVE.err=e.message;
       if(isOffline(e.message)){
         if(LIVE.data)LIVE.data.online=false;
@@ -722,7 +727,7 @@ function homeHTML(){
     </div>
     <div class="live num" id="live" hidden>${on?V+' V · '+nf(cur(),1)+' A':'Aucun courant'}</div>
   </section>
-  <button class="cta ${on?'stop':''} ${LIVE.busy?'busy':''}" ${LIVE.busy?'disabled aria-busy="true"':''} data-act="${on?'ask-stop':'start'}">${LIVE.busy?(LIVE.busy==='start'?'Démarrage…':'Arrêt…'):on?ICON.stop+'Arrêter la charge':ICON.play+'Démarrer la charge'}</button>
+  <button class="cta ${on?'stop':''} ${LIVE.busy?'busy':''} ${!on&&!LIVE.busy&&LIVE.on&&LIVE.data&&LIVE.data.online===false?'offl':''}" ${LIVE.busy?'disabled aria-busy="true"':''} data-act="${on?'ask-stop':'start'}">${LIVE.busy?'<span class="spin" aria-hidden="true"></span>'+(LIVE.busy==='start'?'Démarrage':'Arrêt')+(LIVE.try>1?' <span class="try">· nouvel essai '+LIVE.try+'/3</span>':'…'):!on&&LIVE.on&&LIVE.data&&LIVE.data.online===false?ICON.play+'Réessayer de démarrer':on?ICON.stop+'Arrêter la charge':ICON.play+'Démarrer la charge'}</button>
   <section class="tiles" aria-label="Réglages rapides">
     <button class="tile" data-act="sheet" data-v="speed"><span class="ti">${TI.speed}</span><span class="tl">Vitesse</span><b class="num">${S.amps} A</b><small class="num">≈ ${nf(S.amps*V/1000,1)} kW</small></button>
     <button class="tile ${S.sched?'act':''}" data-act="sheet" data-v="sched"><span class="ti">${TI.moon}</span><span class="tl">Heures creuses</span><b class="num">${schedVal}</b><small>${S.sched?'Automatique':'Charge à la demande'}</small></button>
@@ -950,7 +955,7 @@ function setHTML(){
   </section>
   <section class="card">
     <h2>Alertes</h2>
-    <div class="row"><div class="l"><b>Notifications téléphone verrouillé</b><span>${S.push?'Actives (v33) : 25, 50, 75, 100 % puis fin de charge':'Le serveur te prévient pendant la charge, même appli fermée'}</span></div>
+    <div class="row"><div class="l"><b>Notifications téléphone verrouillé</b><span>${S.push?'Actives (v34) : 25, 50, 75, 100 % puis fin de charge':'Le serveur te prévient pendant la charge, même appli fermée'}</span></div>
       <label class="sw"><input type="checkbox" id="pushsw" ${S.push?'checked':''} aria-label="Notifications de charge"><i></i></label></div>
     ${S.push?'<div class="two" style="margin-top:8px"><button class="b-no" data-act="pushtest">Tester la notification</button></div>':''}
     <div class="row"><div class="l"><b>Fin de charge</b><span>Prévient quand la charge est terminée ou arrêtée (application ouverte)</span></div>
@@ -958,7 +963,7 @@ function setHTML(){
     <div class="row"><div class="l"><b>Température trop haute</b><span>Prévient et réduit le courant au-delà de 60 °C</span></div>
       <label class="sw"><input type="checkbox" id="talert" ${S.tempAlert?'checked':''} aria-label="Alerte de température"><i></i></label></div>
   </section>
-  <p style="text-align:center;font-weight:800;font-size:17px;margin:14px 0;color:var(--ink)">Voltia · version 33</p>
+  <p style="text-align:center;font-weight:800;font-size:17px;margin:14px 0;color:var(--ink)">Voltia · version 34</p>
   <section class="card">
     <button class="btn2" data-act="tech" aria-expanded="${S.tech}"><span>Détails techniques</span><span aria-hidden="true">${S.tech?'−':'+'}</span></button>
     ${S.tech?`<dl class="tech">
