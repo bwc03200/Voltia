@@ -1077,16 +1077,15 @@ function bilanOf(y,m){
 }
 function bilanHTML(sel){
   const B=bilanOf(sel.y,sel.m),pm=sel.m===0?11:sel.m-1,py=sel.m===0?sel.y-1:sel.y,P=bilanOf(py,pm);
-  if(!B.n)return '';
   const d=B.kwh-P.kwh,sign=x=>(x>=0?'+':'−')+nf(Math.abs(x));
   const cmp=P.n?`<div class="cline"><span>Par rapport à ${MOISL[pm]}</span><span class="num">${sign(d)} kWh · ${sign(d*S.tariff)} €</span></div>`:`<div class="cline"><span>Par rapport à ${MOISL[pm]}</span><span>Pas de données</span></div>`;
   const top=B.top?`<div class="cline"><span>Plus grosse charge</span><span class="num">${nf(B.top.kwh)} kWh · ${new Date(B.top.start).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</span></div>`:'';
   return `<section class="card bilan" aria-label="Bilan du mois">
-    <h3>Bilan de ${MOISL[sel.m]} ${sel.y}</h3>
+    <h3>Bilan ${/^[aeiou]/.test(MOISL[sel.m])?'d\'':'de '}${MOISL[sel.m]} ${sel.y}</h3>
     <div class="cline"><span>Charges</span><span class="num">${B.n}</span></div>
-    <div class="cline"><span>Moyenne par charge</span><span class="num">${nf(B.kwh/B.n)} kWh · ${nf(B.kwh/B.n*S.tariff)} €</span></div>
+    ${B.n?`<div class="cline"><span>Moyenne par charge</span><span class="num">${nf(B.kwh/B.n)} kWh · ${nf(B.kwh/B.n*S.tariff)} €</span></div>`:'<p class="note">Aucune charge enregistrée ce mois-ci.</p>'}
     ${top}${cmp}
-    <button class="share" data-act="bilan-share" data-v="${sel.y}-${sel.m}"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Partager le bilan</button>
+    ${B.n?'':'<!--'}<button class="share" data-act="bilan-share" data-v="${sel.y}-${sel.m}"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Partager le bilan</button>${B.n?'':'-->'}
   </section>`;
 }
 function bilanImage(B){
@@ -1096,7 +1095,7 @@ function bilanImage(B){
   x.fillStyle='#14111F';x.fillRect(0,0,W,H);
   x.fillStyle=acc;x.fillRect(90,90,72,8);
   x.fillStyle='#fff';x.font=F(800,46);x.fillText('Voltia',90,160);
-  x.fillStyle='rgba(255,255,255,.7)';x.font=F(600,40);x.fillText('Bilan de '+MOISL[B.m]+' '+B.y,90,220);
+  x.fillStyle='rgba(255,255,255,.7)';x.font=F(600,40);x.fillText('Bilan '+(/^[aeiou]/.test(MOISL[B.m])?'d\'':'de ')+MOISL[B.m]+' '+B.y,90,220);
   x.fillStyle='rgba(255,255,255,.7)';x.font=F(600,38);x.fillText(B.e.save>=0?'Économisé par rapport à l\'essence':'De plus que l\'essence',90,360);
   x.fillStyle=acc;x.font=F(800,190);x.fillText(nf(Math.abs(B.e.save))+' €',80,550);
   const cells=[[nf(B.kwh)+' kWh','rechargés'],[nf(B.e.elec)+' €','d\'électricité'],[nf(B.e.km,0)+' km','en électrique'],[nf(B.e.L,1)+' L','essence évitée'],[String(B.n),B.n>1?'charges':'charge'],[nf(B.kwh/Math.max(1,B.n))+' kWh','par charge']];
@@ -1160,8 +1159,8 @@ function consoHTML(){
     <div class="big num">${eur?nf(sel.kwh*S.tariff)+' € TTC':nf(sel.kwh)+' kWh'}</div>
     <div style="text-align:left">${lines}</div>
   </section>
+  ${bilanHTML(S.cview==='jours'?(()=>{const [yy,mm]=(S.cmonth||(parisParts(Date.now()).y+'-'+parisParts(Date.now()).m)).split('-').map(Number);return{y:yy,m:mm}})():sel)}
   ${ecoCardHTML(sel.kwh,S.cview==='jours'?'Ce jour-là':(sel.cur?'Ce mois-ci':MOISL[sel.m]+' '+sel.y),false)}
-  ${S.cview!=='jours'?bilanHTML(sel):''}
   <section class="card">
     ${monthNav}
     <div class="cbars${S.cview==='jours'?' days':''}" id="cbars">${bars}</div>
@@ -1255,7 +1254,7 @@ function setHTML(){
   </section>
   <div class="sgl">Notifications</div>
   <section class="card sgroup">
-    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v44) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
+    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v45) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
     ${S.push?sRow({ic:'send',t:'Tester la notification',act:'pushtest'}):''}
     ${sRow({ic:'flag',t:'Fin de charge',sub:'Quand l\'appli est ouverte',sw:'nfy',on:S.notif})}
     ${sRow({ic:'temp',t:'Température trop haute',sub:'Au-delà de 60 °C',sw:'talert',on:S.tempAlert})}
@@ -1269,7 +1268,7 @@ function setHTML(){
     ${sRow({ic:'flag',t:'Revoir l\'accueil',sub:'Les 3 écrans de bienvenue',act:'onb-again'})}
     ${sRow({ic:'chip',t:'Détails techniques',sub:'Signal, tension, données reçues',v:'tech'})}
   </section>
-  <p class="sver">Voltia · version 44<br><span>BWC Studio</span></p>`;
+  <p class="sver">Voltia · version 45<br><span>BWC Studio</span></p>`;
 }
 // ---------- Accueil à la première ouverture (3 écrans) ----------
 let onbDir=1;
