@@ -734,8 +734,8 @@ function offlineHTML(){
   const failed=LIVE.failAt&&Date.now()-LIVE.failAt<180000;
   return `<section class="offcard ${failed?'flash':''}" role="status" aria-live="polite">
     <div class="oc-top"><span class="oc-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-6 6 6 6 0 0 1-6-6z"/><path d="M12 17v5"/><path d="M3 3l18 18"/></svg></span>
-      <div class="oc-txt"><b>${failed?'Commande non envoyée':'Borne hors ligne'}</b><span>${failed?'La borne ne répond pas. Elle reprendra dès qu\'elle sera reconnectée.':'Les chiffres et les commandes reviendront dès qu\'elle sera reconnectée.'}</span></div></div>
-    <details class="oc-help"><summary>Que vérifier ?</summary>
+      <div class="oc-txt"><b>${failed?'Commande non envoyée':'Borne hors ligne'}</b><span>${failed?'La borne ne répond pas. Réessaie quand elle sera reconnectée.':'Les chiffres et les commandes reviendront dès qu\'elle sera reconnectée.'}</span></div></div>
+    <details class="oc-help" ${LIVE.ocOpen?'open':''}><summary>Que vérifier ?</summary>
       <ol><li>La borne est branchée à la prise électrique.</li><li>Le Wi-Fi du garage fonctionne.</li><li>Attends une minute qu'elle se reconnecte.</li></ol></details>
   </section>`;
 }
@@ -1119,6 +1119,7 @@ document.addEventListener('change',e=>{
   else if(t.id==='vkey'){const k=t.value.replace(/\s+/g,'');if(k){ls.set(RK.key,k);calcKD();t.value='';ls.set(RK.on,'1');startLive()}render()}
   else if(t.id==='vurl'){const u=t.value.trim();if(/^https:\/\//.test(u)){ls.set(RK.url,u)}else{ls.del(RK.url)}if(LIVE.on)startLive();render()}
 });
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('oc-help'))LIVE.ocOpen=e.target.open},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 window.addEventListener('hashchange',()=>{const t=TABS.find(x=>x[3]===location.hash.slice(1));if(t&&t[0]!==S.tab){animate=true;S.tab=t[0];render()}});
 
