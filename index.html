@@ -1110,7 +1110,7 @@ function bilanOf(y,m){
 function bilanHTML(sel){
   const B=bilanOf(sel.y,sel.m),pm=sel.m===0?11:sel.m-1,py=sel.m===0?sel.y-1:sel.y,P=bilanOf(py,pm);
   const d=B.kwh-P.kwh,sign=x=>(x>=0?'+':'−')+nf(Math.abs(x));
-  const cmp=P.n?`<div class="cline"><span>Par rapport à ${MOISL[pm]}</span><span class="num">${sign(d)} kWh · ${sign(d*S.tariff)} €</span></div>`:`<div class="cline"><span>Par rapport à ${MOISL[pm]}</span><span>Pas de données</span></div>`;
+  const cmp=P.n?`<div class="cline"><span>Par rapport à ${MOISL[pm]}</span><span class="num" style="white-space:nowrap">${sign(d)} kWh · ${sign(d*S.tariff)} €</span></div>`:`<div class="cline"><span>Par rapport à ${MOISL[pm]}</span><span>Pas de données</span></div>`;
   const top=B.top?`<div class="cline"><span>Plus grosse charge</span><span class="num">${nf(B.top.kwh)} kWh · ${new Date(B.top.start).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</span></div>`:'';
   return `<section class="card bilan" aria-label="Bilan du mois">
     <h3>Bilan ${/^[aeiou]/.test(MOISL[sel.m])?'d\'':'de '}${MOISL[sel.m]} ${sel.y}</h3>
@@ -1163,7 +1163,7 @@ function consoHTML(){
   const bars=b.map(x=>{
     const h=x.kwh/mx*100,ph=x.proj?x.proj/mx*100:0;
     return '<button class="cbar" data-act="csel" data-v="'+x.k+'" aria-pressed="'+(x===sel)+'" aria-label="'+x.title+' : '+fmt(x.kwh)+'">'+
-      '<b class="num">'+(x.kwh>0&&(S.cview!=='jours'||x===sel)?short(x.kwh):'')+'</b>'+
+      '<b class="num">'+(x.kwh>0&&x===sel?short(x.kwh):'')+'</b>'+
       '<span class="well">'+(ph>h?'<i class="proj" style="height:'+(ph*.9)+'%;width:78%"></i>':'')+'<i style="height:'+(x.kwh>0?Math.max(2,h*.9):0)+'%"></i></span>'+
       '<em>'+(S.cview==='jours'&&+x.lab%5!==1&&x!==sel&&+x.lab!==b.length?'':x.lab)+'</em></button>'}).join('');
   const title=S.cview==='jours'?(sel?sel.title:''):sel.title;
@@ -1287,7 +1287,7 @@ function setHTML(){
   </section>
   <div class="sgl">Notifications</div>
   <section class="card sgroup">
-    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v47) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
+    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v48) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
     ${S.push?sRow({ic:'send',t:'Tester la notification',act:'pushtest'}):''}
     ${sRow({ic:'flag',t:'Fin de charge',sub:'Quand l\'appli est ouverte',sw:'nfy',on:S.notif})}
     ${sRow({ic:'temp',t:'Température trop haute',sub:'Au-delà de 60 °C',sw:'talert',on:S.tempAlert})}
@@ -1301,7 +1301,7 @@ function setHTML(){
     ${sRow({ic:'flag',t:'Revoir l\'accueil',sub:'Les 3 écrans de bienvenue',act:'onb-again'})}
     ${sRow({ic:'chip',t:'Détails techniques',sub:'Signal, tension, données reçues',v:'tech'})}
   </section>
-  <p class="sver">Voltia · version 47<br><span>BWC Studio</span></p>`;
+  <p class="sver">Voltia · version 48<br><span>BWC Studio</span></p>`;
 }
 // ---------- Accueil à la première ouverture (3 écrans) ----------
 let onbDir=1;
