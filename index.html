@@ -13,10 +13,19 @@
 <title>Voltia · Ma borne de recharge</title>
 <meta name="description" content="Voltia : application mobile de pilotage d'une borne de recharge : démarrer ou arrêter la charge, régler l'intensité, heures creuses, historique et coût. Données de démonstration.">
 <meta name="claude:search" content="Application mobile de pilotage d'une borne de recharge pour véhicule électrique ou hybride rechargeable. On démarre ou arrête la charge, on règle l'intensité en ampères, on programme les heures creuses et on consulte l'historique des séances et le coût. Interface claire en trois onglets, version simplifiée d'une appli Tuya de borne. Données de démonstration.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/figtree-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/bricolage-grotesque-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Polices servies par Voltia (préchargées) + polices de secours aux mêmes dimensions : le texte ne saute pas quand la vraie police arrive. */
+@font-face{font-family:'Figtree';font-weight:400;font-display:swap;src:url(fonts/figtree-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Figtree';font-weight:500;font-display:swap;src:url(fonts/figtree-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Figtree';font-weight:600;font-display:swap;src:url(fonts/figtree-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Figtree';font-weight:700;font-display:swap;src:url(fonts/figtree-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Bricolage Grotesque';font-weight:500;font-display:swap;src:url(fonts/bricolage-grotesque-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Bricolage Grotesque';font-weight:700;font-display:swap;src:url(fonts/bricolage-grotesque-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Bricolage Grotesque';font-weight:800;font-display:swap;src:url(fonts/bricolage-grotesque-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'Figtree Secours';src:local('Roboto'),local('Arial');size-adjust:100.8%;ascent-override:94.2%;descent-override:24.8%;line-gap-override:0%}
+@font-face{font-family:'Bricolage Secours';src:local('Roboto Bold'),local('Arial Bold'),local('Roboto'),local('Arial');font-weight:700 800;size-adjust:93.3%;ascent-override:99.7%;descent-override:28.9%;line-gap-override:0%}
 /* Plan : fond blanc crème, vert forêt #015D42, jaune crest #E0F354, ambre pour l'attention, orange mandarine #FD560A pour l'arrêt. Une colonne de 480 px, onglets en bas. */
 :root{
   --bg:#eff4e8; --card:#fdfef9; --ink:#0a2a1f; --muted:#51675d; --line:#d9e3d1; --crest:#E0F354;
@@ -24,8 +33,8 @@
   --warn:#a85d00; --warn-soft:#fbeed8; --stop:#E84A00; --stop-soft:#ffe5d6;
   --shadow:0 1px 2px rgb(10 42 31 / .06),0 6px 20px -8px rgb(10 42 31 / .14);
   --glow:rgb(1 93 66 / .28);
-  --font-display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
-  --font-body:'Figtree','Segoe UI',system-ui,sans-serif;
+  --font-display:'Bricolage Grotesque','Bricolage Secours',system-ui,sans-serif;
+  --font-body:'Figtree','Figtree Secours',system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#06140f; --card:#0d2119; --ink:#f4f8ee; --muted:#9db3a6; --line:#1c3a2d; --crest:#E0F354;
@@ -910,7 +919,7 @@ function loadCarPhoto(file){
     const W=900,sc=Math.min(1,W/img.naturalWidth),c=document.createElement('canvas');
     c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
-    let d=c.toDataURL('image/jpeg',.82);
+    let d=c.toDataURL('image/webp',.8);if(d.indexOf('data:image/webp')!==0)d=c.toDataURL('image/jpeg',.82);
     try{localStorage.setItem(PHOTO_K,d);carPhoto=d;render()}catch(e){toast('Photo trop lourde pour être gardée sur ce téléphone. Essaie une autre photo.')}
   };
   img.onerror=()=>{URL.revokeObjectURL(url);toast('Impossible de lire cette photo.')};
@@ -1065,11 +1074,13 @@ function realHist(){
 }
 // ---------- Consommation de la borne par mois / par jour (archive Supabase) ----------
 const CONSO={loading:false,loaded:false,err:'',rows:[],t:0};
+// Cache d'abord : le dernier historique connu s'affiche tout de suite, puis se met à jour.
+try{const c=JSON.parse(localStorage.getItem('voltia-conso')||'null');if(c&&Array.isArray(c.rows)){CONSO.rows=c.rows;CONSO.loaded=true;CONSO.t=0}}catch(e){}
 async function loadConso(force){
   if(!LIVE.on||!LIVE.ok||CONSO.loading)return;
   if(!force&&CONSO.loaded&&Date.now()-CONSO.t<120000)return;
-  CONSO.loading=true;CONSO.err='';if(S.tab==='hist')render();
-  try{const r=await relay('consumption');CONSO.rows=(r&&r.sessions)||[];CONSO.loaded=true;CONSO.t=Date.now()}
+  CONSO.loading=true;CONSO.err='';if(S.tab==='hist'&&!CONSO.loaded)render();
+  try{const r=await relay('consumption');CONSO.rows=(r&&r.sessions)||[];CONSO.loaded=true;CONSO.t=Date.now();try{localStorage.setItem('voltia-conso',JSON.stringify({t:CONSO.t,rows:CONSO.rows}))}catch(e){}}
   catch(e){CONSO.err=e.message}
   CONSO.loading=false;const ty=document.activeElement&&document.activeElement.tagName==='INPUT';if(S.tab==='hist'||(S.tab==='home'&&!ty))render();
 }
@@ -1304,7 +1315,7 @@ function setHTML(){
   </section>
   <div class="sgl">Notifications</div>
   <section class="card sgroup">
-    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v50) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
+    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v51) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
     ${S.push?sRow({ic:'send',t:'Tester la notification',act:'pushtest'}):''}
     ${sRow({ic:'flag',t:'Fin de charge',sub:'Quand l\'appli est ouverte',sw:'nfy',on:S.notif})}
     ${sRow({ic:'temp',t:'Température trop haute',sub:'Au-delà de 60 °C',sw:'talert',on:S.tempAlert})}
@@ -1318,7 +1329,7 @@ function setHTML(){
     ${sRow({ic:'flag',t:'Revoir l\'accueil',sub:'Les 3 écrans de bienvenue',act:'onb-again'})}
     ${sRow({ic:'chip',t:'Détails techniques',sub:'Signal, tension, données reçues',v:'tech'})}
   </section>
-  <p class="sver">Voltia · version 50<br><span>BWC Studio</span></p>`;
+  <p class="sver">Voltia · version 51<br><span>BWC Studio</span></p>`;
 }
 // ---------- Accueil à la première ouverture (3 écrans) ----------
 let onbDir=1;
@@ -1456,7 +1467,14 @@ new MutationObserver(()=>{
     t.animate([{left:o.l+'px',width:o.w+'px'},{...mid,offset:.45},{left:n.l+'px',width:n.w+'px'}],{duration:380,easing:'ease-in-out'}).onfinish=()=>{t.remove();g.classList.remove('moving')};
   });
 }).observe($('view'),{childList:true});
+// Action dès l'appui du doigt pour la navigation (onglets) : ~100 ms gagnées. Les actions qui pilotent la borne restent au clic.
+let pdAt=0;
+document.addEventListener('pointerdown',e=>{
+  if(e.button!==0)return;const el=e.target.closest('[data-act="tab"]');if(!el)return;
+  pdAt=Date.now();go(el.dataset.v);
+});
 document.addEventListener('click',e=>{
+  if(Date.now()-pdAt<700&&e.target.closest('[data-act="tab"]'))return;
   const sheet=e.target.closest('.sheet');
   const el=e.target.closest('[data-act]');
   if(!el)return;

@@ -1,5 +1,6 @@
-const CACHE = 'borne-v50';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo-mark.png'];
+const CACHE = 'borne-v51';
+const FONTS = ['figtree-latin-400-normal','figtree-latin-500-normal','figtree-latin-600-normal','figtree-latin-700-normal','bricolage-grotesque-latin-500-normal','bricolage-grotesque-latin-700-normal','bricolage-grotesque-latin-800-normal'].map(f => './fonts/' + f + '.woff2');
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo-mark.png', ...FONTS];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
@@ -8,6 +9,12 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  const u = new URL(e.request.url);
+  // Polices et icônes : cache d'abord (elles ne changent pas).
+  if (u.origin === location.origin && /\/(fonts|icons)\//.test(u.pathname)) {
+    e.respondWith(caches.match(e.request).then(m => m || fetch(e.request).then(r => { const c = r.clone(); if (r.ok) caches.open(CACHE).then(x => x.put(e.request, c)); return r; })));
+    return;
+  }
   e.respondWith(
     fetch(e.request, { cache: 'no-store' }).then(r => {
       const copy = r.clone();
