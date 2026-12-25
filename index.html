@@ -312,6 +312,17 @@ dl.tech dd{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .askstop{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;animation:pin .22s cubic-bezier(.2,.8,.2,1) both}
 .askstop button{min-height:60px;border-radius:20px;border:0;font-weight:700;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
 .askstop .b-stop svg{width:18px;height:18px}
+.ecocard{all:unset;box-sizing:border-box;display:grid;gap:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent-soft) 70%,var(--card)),var(--card));border:1px solid var(--line);border-radius:22px;padding:16px;box-shadow:var(--shadow)}
+button.ecocard{cursor:pointer;transition:transform .2s cubic-bezier(.2,.8,.2,1)}button.ecocard:active{transform:scale(.98)}button.ecocard:focus-visible{outline:3px solid var(--accent)}
+.eco-top{display:flex;align-items:center;gap:12px}.eco-top>div{flex:1;display:grid}
+.eco-ic{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--accent-text);color:var(--card)}
+.eco-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.eco-l{font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.eco-top b{font-family:var(--font-display);font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1;color:var(--accent-text)}
+.eco-s{font-size:13px;color:var(--muted)}
+.eco-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.eco-g div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 6px;text-align:center;display:grid}
+.eco-g b{font-family:var(--font-display);font-size:16px}.eco-g span{font-size:11.5px;color:var(--muted)}
 .offcard{background:var(--card);border:1px solid color-mix(in srgb,var(--stop) 35%,var(--line));border-radius:20px;padding:14px 16px;display:grid;gap:10px}
 .offcard.flash{animation:ocf .3s ease-out}
 @keyframes ocf{from{transform:translateY(-6px);opacity:.4}}
@@ -620,7 +631,7 @@ async function poll(){
   try{applyLive(await relay('status'))}
   catch(e){LIVE.ok=false;LIVE.err=e.message}
   afterLive();
-  if(LIVE.ok){loadSchedule();if(S.tab==='hist'){if(S.hist==='conso')loadConso();else loadHist()}}
+  if(LIVE.ok){loadSchedule();if(S.tab==='hist'){if(S.hist==='conso')loadConso();else loadHist()}else if(S.tab==='home'&&(!CONSO.loaded||Date.now()-CONSO.t>900000))loadConso(true)}
 }
 function startLive(){
   stopLive();
@@ -843,6 +854,7 @@ function homeHTML(){
 ${(()=>{const T=[`<button class="tile" data-act="sheet" data-v="speed"><span class="ti">${TI.speed}</span><span class="tl">Vitesse</span><b class="num">${S.amps} A</b><small class="num">≈ ${nf(S.amps*V/1000,1)} kW</small></button>`,`<button class="tile ${S.sched?'act':''}" data-act="sheet" data-v="sched"><span class="ti">${TI.moon}</span><span class="tl">Heures creuses</span><b class="num">${schedVal}</b><small>${S.sched?'Automatique':'Charge à la demande'}</small></button>`,`<button class="tile" data-act="sheet" data-v="batt"><span class="ti">${TI.batt}</span><span class="tl">Batterie</span><b class="num">${S.pct0} % au départ</b><small class="num">${nf(S.cap,1)} kWh</small></button>`,`<button class="tile ${t!==null&&t>=60?'hot':''}" data-act="sheet" data-v="borne"><span class="ti">${TI.temp}</span><span class="tl">Borne</span><b class="num" id="temp-t">${t===null?'—':nf(t,Number.isInteger(t)?0:1)+' °C'}</b><small id="cable">${cableTxt()}</small></button>`],K=['speed','sched','batt','borne'];
   const at=K.indexOf(S.sheet);let o='';T.forEach((t,n)=>{o+=t.replace('class="tile','class="tile'+(n===at?' sel':''));if(at>=0&&n===(at<2?1:3))o+=panelHTML(S.sheet,at%2===1)});return o})()}
   </section>
+  ${LIVE.on&&CONSO.loaded?ecoCardHTML(monthKwh().k,'Ce mois-ci · '+monthKwh().n+' charge'+(monthKwh().n>1?'s':''),true):''}
   <section class="card" aria-labelledby="h-chart">
     <div class="card-h"><h2 id="h-chart">Évolution</h2><button class="ibtn" data-act="sheet" data-v="info" aria-label="Comment c'est calculé">${TI.info}</button></div>
     <div class="legend2"><span><i class="lk"></i>Puissance (kW)</span><span><i class="lb"></i>Batterie (%)</span></div>
@@ -939,7 +951,7 @@ async function loadConso(force){
   CONSO.loading=true;CONSO.err='';if(S.tab==='hist')render();
   try{const r=await relay('consumption');CONSO.rows=(r&&r.sessions)||[];CONSO.loaded=true;CONSO.t=Date.now()}
   catch(e){CONSO.err=e.message}
-  CONSO.loading=false;if(S.tab==='hist')render();
+  CONSO.loading=false;const ty=document.activeElement&&document.activeElement.tagName==='INPUT';if(S.tab==='hist'||(S.tab==='home'&&!ty))render();
 }
 const MOIS=['jan','fév','mars','avr','mai','juin','juil','août','sep','oct','nov','déc'];
 const MOISL=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
@@ -961,6 +973,30 @@ function consoBuckets(){
   rows.forEach(r=>{const p=parisParts(r.start);const x=b.find(z=>z.y===p.y&&z.m===p.m);if(x){x.kwh+=r.kwh;x.n++}});
   const c=b[b.length-1];c.proj=now.d>0?c.kwh/now.d*daysIn(now.y,now.m):c.kwh;
   return{b};
+}
+// ---------- Économies par rapport à l'essence ----------
+// kWh pris à la borne -> km roulés en électrique -> litres d'essence évités.
+function ecoFor(kwh){
+  const km=kwh/Math.max(1,S.ecoKwh)*100,L=km*S.ecoL/100,fuel=L*S.ecoP,elec=kwh*S.tariff;
+  return {km,L,fuel,elec,save:fuel-elec};
+}
+function monthKwh(){
+  const now=parisParts(Date.now());let k=0,n=0;
+  CONSO.rows.forEach(r=>{const p=parisParts(r.start);if(p.y===now.y&&p.m===now.m){k+=(r.end===null&&S.charging&&S.energy>r.kwh)?S.energy:r.kwh;n++}});
+  return {k,n,m:now.m};
+}
+function ecoCardHTML(kwh,label,link){
+  const e=ecoFor(kwh),pos=e.save>=0;
+  return `<${link?'button data-act="eco-go"':'section'} class="card ecocard">
+    <div class="eco-top"><span class="eco-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20c0-9 6-15 16-16-1 10-7 16-16 16z"/><path d="M4 20l8-8"/></svg></span>
+      <div><span class="eco-l">${label}</span><b class="num">${pos?'':'−'}${nf(Math.abs(e.save))} €</b><span class="eco-s">${pos?'économisés par rapport à l\'essence':'de plus que l\'essence'}</span></div>
+      ${link?'<span class="sc" aria-hidden="true">'+SI.chev+'</span>':''}</div>
+    <div class="eco-g">
+      <div><b class="num">${nf(e.km,0)} km</b><span>en électrique</span></div>
+      <div><b class="num">${nf(e.L,1)} L</b><span>essence évitée</span></div>
+      <div><b class="num">${nf(e.elec)} €</b><span>d'électricité</span></div>
+    </div>
+  </${link?'button':'section'}>`;
 }
 function consoHTML(){
   setTimeout(scrollBars,0);
@@ -1002,6 +1038,7 @@ function consoHTML(){
     <div class="big num">${eur?nf(sel.kwh*S.tariff)+' € TTC':nf(sel.kwh)+' kWh'}</div>
     <div style="text-align:left">${lines}</div>
   </section>
+  ${ecoCardHTML(sel.kwh,S.cview==='jours'?'Ce jour-là':(sel.cur?'Ce mois-ci':MOISL[sel.m]+' '+sel.y),false)}
   <section class="card">
     ${monthNav}
     <div class="cbars${S.cview==='jours'?' days':''}" id="cbars">${bars}</div>
@@ -1090,11 +1127,12 @@ function setHTML(){
   <section class="card sgroup">
     ${sRow({ic:'amp',t:'Intensité maximale',sub:'Ne dépasse jamais cette valeur',val:S.maxAmps+' A',v:'max'})}
     ${sRow({ic:'euro',t:'Prix du kWh',sub:'Sert au coût et à la consommation',val:nf(S.tariff,4)+' €',v:'tariff'})}
+    ${sRow({ic:'euro',t:'Économies vs essence',sub:nf(S.ecoL,1)+' L/100 km · '+nf(S.ecoP)+' €/L',val:nf(S.ecoKwh,0)+' kWh/100',v:'eco'})}
     ${sRow({ic:'car',t:'Voiture et batterie',sub:(S.carName||'Ma voiture').replace(/</g,'&lt;'),val:nf(S.cap,1)+' kWh',v:'batt'})}
   </section>
   <div class="sgl">Notifications</div>
   <section class="card sgroup">
-    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v38) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
+    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v39) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
     ${S.push?sRow({ic:'send',t:'Tester la notification',act:'pushtest'}):''}
     ${sRow({ic:'flag',t:'Fin de charge',sub:'Quand l\'appli est ouverte',sw:'nfy',on:S.notif})}
     ${sRow({ic:'temp',t:'Température trop haute',sub:'Au-delà de 60 °C',sw:'talert',on:S.tempAlert})}
@@ -1107,7 +1145,7 @@ function setHTML(){
   <section class="card sgroup">
     ${sRow({ic:'chip',t:'Détails techniques',sub:'Signal, tension, données reçues',v:'tech'})}
   </section>
-  <p class="sver">Voltia · version 38<br><span>BWC Studio</span></p>`;
+  <p class="sver">Voltia · version 39<br><span>BWC Studio</span></p>`;
 }
 function setSheet(k){
   if(k==='conn'){const lk=hasKey();const st=!LIVE.on?'Désactivée':liveOn()?'Connectée':LIVE.err?LIVE.err:'Connexion…';return `<h2>Connexion à la borne</h2>
@@ -1123,6 +1161,11 @@ function setSheet(k){
     <div class="seg" role="group" aria-label="Intensité maximale">${[10,16].map(a=>`<button data-act="max" data-v="${a}" aria-pressed="${S.maxAmps===a}">${a} A<small>≈ ${nf(a*V/1000,1)} kW</small></button>`).join('')}</div>`;
   if(k==='tariff')return `<h2>Prix du kWh</h2><p class="sub">Le prix TTC de ton contrat d'électricité, sur ta facture.</p>
     <div class="row"><div class="l"><b>Prix en €/kWh</b><span>Exemple : 0,1541</span></div><div style="width:120px"><input class="field num" id="tariff" type="number" inputmode="decimal" min="0" step="0.0001" value="${S.tariff}" aria-label="Prix du kilowattheure en euros"></div></div>`;
+  if(k==='eco')return `<h2>Économies vs essence</h2><p class="sub">Pour comparer chaque kWh pris à la borne au plein d'essence qu'il remplace.</p>
+    <div class="row"><div class="l"><b>Consommation électrique</b><span>kWh pris à la borne pour 100 km</span></div><div style="width:100px"><input class="field num" id="ecoKwh" type="number" inputmode="decimal" min="5" step="0.5" value="${S.ecoKwh}" aria-label="Consommation électrique en kWh pour 100 km"></div></div>
+    <div class="row"><div class="l"><b>Consommation essence</b><span>Litres pour 100 km, batterie vide</span></div><div style="width:100px"><input class="field num" id="ecoL" type="number" inputmode="decimal" min="2" step="0.1" value="${S.ecoL}" aria-label="Consommation essence en litres pour 100 km"></div></div>
+    <div class="row"><div class="l"><b>Prix du litre</b><span>Ce que tu paies à la pompe</span></div><div style="width:100px"><input class="field num" id="ecoP" type="number" inputmode="decimal" min="0.5" step="0.01" value="${S.ecoP}" aria-label="Prix du litre d'essence en euros"></div></div>
+    <p class="note">Valeurs de départ pour une hybride rechargeable : à ajuster avec l'ordinateur de bord de ta voiture et ton dernier ticket de carburant.</p>`;
   if(k==='pal')return `<h2>Couleurs</h2><div class="palg">${Object.keys(PALS).map(p=>`<button class="palb" data-act="pal" data-v="${p}" aria-pressed="${(S.pal||'indigo')===p}"><span class="sw3" style="background:${PALS[p].tc}"></span>${PALS[p].n}</button>`).join('')}</div>`;
   if(k==='tech')return `<h2>Détails techniques</h2><dl class="tech">
       <dt>État du signal CP</dt><dd>${liveOn()&&LIVE.data.connection?LIVE.data.connection+' · '+(LIVE.data.state||''):'CP6 · charging'}</dd>
@@ -1198,6 +1241,7 @@ document.addEventListener('click',e=>{
   if(a==='rmphoto'){ls.del(PHOTO_K);carPhoto='';render();return}
   if(a==='sheet'){try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}togglePanel(v);return}
   if(a==='pclose'){closePanel();return}
+  if(a==='eco-go'){S.hist='conso';S.cview='mois';S.csel='';go('hist');return}
   if(a==='stop'){S.askStop=0;$('sheet-root').innerHTML='';if(LIVE.on){return command('stop')}S.charging=false;return render()}
   if(a==='start'){try{if(S.notif&&window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}if(LIVE.on){return command('start')}S.charging=true;return render()}
   if(a==='amps'){S.amps=+v;if(LIVE.on)sendAmps()}
@@ -1224,6 +1268,7 @@ document.addEventListener('change',e=>{
   if(t.id==='sched'){S.sched=t.checked;render();saveSchedule()}
   else if(t.id==='from'){if(t.value){S.from=t.value;persist();saveSchedule()}}
   else if(t.id==='to'){if(t.value){S.to=t.value;persist();saveSchedule()}}
+  else if(/^eco(Kwh|L|P)$/.test(t.id)){const n=parseFloat(String(t.value).replace(',','.'));if(n>0)S[t.id]=n;render()}
   else if(t.id==='tariff'){const n=parseFloat(String(t.value).replace(',','.'));if(n>=0)S.tariff=n;render()}
   else if(t.id==='pct0'){const n=parseFloat(String(t.value).replace(',','.'));if(n>=0&&n<=100){S.pct0=n;S.alerted100=false;if(S.charging)syncWatch()}render()}
   else if(t.id==='carphoto'){loadCarPhoto(t.files&&t.files[0]);t.value=''}
@@ -1242,7 +1287,7 @@ window.addEventListener('hashchange',()=>{const t=TABS.find(x=>x[3]===location.h
 
 function boot(d){
   if(!d&&!hot){try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}
-  S=Object.assign({tab:'home',charging:true,amps:12,maxAmps:16,sched:false,from:'22:30',to:'06:30',tariff:0.25,tempAlert:true,pal:'indigo',cap:12.4,pct0:20,notif:true,ser:null,alerted100:false,elapsed:480,energy:0.27,hist:'conso',tech:false,carName:'Peugeot 408',cview:'mois',cunit:'eur'},d||{});S.sheet='';
+  S=Object.assign({tab:'home',charging:true,amps:12,maxAmps:16,sched:false,from:'22:30',to:'06:30',tariff:0.25,tempAlert:true,pal:'indigo',cap:12.4,pct0:20,notif:true,ser:null,alerted100:false,elapsed:480,energy:0.27,hist:'conso',tech:false,carName:'Peugeot 408',cview:'mois',cunit:'eur',ecoKwh:17,ecoL:6.5,ecoP:2.10},d||{});S.sheet='';
   const t=TABS.find(x=>x[3]===location.hash.slice(1));if(t)S.tab=t[0];
   if(hot&&hot.snapshot)hot.snapshot(()=>S);
   applyPal();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyPal)}catch(e){}
