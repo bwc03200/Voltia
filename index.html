@@ -1170,7 +1170,8 @@ function consoHTML(){
 }
 function scrollBars(){requestAnimationFrame(()=>{const c=$('cbars');if(!c)return;const p=c.querySelector('[aria-pressed="true"]');if(p)p.scrollIntoView({block:'nearest',inline:'center'})})}
 function histHTML(){
-  if(liveOn()){
+  // L'historique vient de la base Voltia : il s'affiche même quand la borne est hors ligne.
+  if(LIVE.on){
     if(!HIST.loaded&&!HIST.loading&&!HIST.err)setTimeout(()=>loadHist(),0);
     const tabs='<div class="seg" role="group" aria-label="Affichage" style="margin-bottom:4px"><button data-act="hist" data-v="conso" aria-pressed="'+(S.hist==='conso')+'">Consommation</button><button data-act="hist" data-v="sessions" aria-pressed="'+(S.hist!=='conso')+'">Séances</button></div>';
     if(S.hist==='conso')return tabs+consoHTML();
@@ -1254,7 +1255,7 @@ function setHTML(){
   </section>
   <div class="sgl">Notifications</div>
   <section class="card sgroup">
-    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v45) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
+    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v46) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
     ${S.push?sRow({ic:'send',t:'Tester la notification',act:'pushtest'}):''}
     ${sRow({ic:'flag',t:'Fin de charge',sub:'Quand l\'appli est ouverte',sw:'nfy',on:S.notif})}
     ${sRow({ic:'temp',t:'Température trop haute',sub:'Au-delà de 60 °C',sw:'talert',on:S.tempAlert})}
@@ -1268,7 +1269,7 @@ function setHTML(){
     ${sRow({ic:'flag',t:'Revoir l\'accueil',sub:'Les 3 écrans de bienvenue',act:'onb-again'})}
     ${sRow({ic:'chip',t:'Détails techniques',sub:'Signal, tension, données reçues',v:'tech'})}
   </section>
-  <p class="sver">Voltia · version 45<br><span>BWC Studio</span></p>`;
+  <p class="sver">Voltia · version 46<br><span>BWC Studio</span></p>`;
 }
 // ---------- Accueil à la première ouverture (3 écrans) ----------
 let onbDir=1;
