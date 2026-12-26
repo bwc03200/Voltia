@@ -1118,7 +1118,7 @@ function consoBuckets(){
     const [y,m]=(S.cmonth||(now.y+'-'+now.m)).split('-').map(Number);
     const n=daysIn(y,m),cur=y===now.y&&m===now.m,b=[];
     for(let d=1;d<=n;d++)b.push({k:y+'-'+m+'-'+d,lab:String(d),title:d+' '+MOISL[m]+' '+y,kwh:0,n:0,future:cur&&d>now.d,today:cur&&d===now.d});
-    rows.forEach(r=>{const p=parisParts(r.start);if(p.y===y&&p.m===m){b[p.d-1].kwh+=r.kwh;b[p.d-1].n++}});
+    rows.forEach(r=>{const p=parisParts(r.start);if(p.y===y&&p.m===m){b[p.d-1].kwh+=r.kwh;b[p.d-1].n++;if(r.kwh<=0.01&&!(r.end===null&&S.charging))b[p.d-1].zero=r.start}});
     return{b,y,m};
   }
   const b=[];
@@ -1221,6 +1221,8 @@ function consoHTML(){
   let lines='<div class="cline"><span>Énergie</span><span class="num">'+nf(sel.kwh)+' kWh</span></div>'+
     '<div class="cline"><span>Coût</span><span class="num">'+nf(sel.kwh*S.tariff)+' € TTC</span></div>'+
     '<div class="cline"><span>Charges</span><span class="num">'+sel.n+'</span></div>';
+  // Charge sans mesure (compteur de la borne figé) : correction à partir du % affiché par la voiture.
+  if(S.cview==='jours'&&sel.zero){const P=parisParts(sel.zero);lines+='<div class="fixcharge"><p class="note" style="color:var(--ink);margin:12px 0 8px">La borne n\'a pas transmis l\'énergie de la charge de '+hhmm(sel.zero)+'. Indique le pourcentage affiché par la voiture à la fin :</p><div style="display:flex;gap:8px;align-items:center"><label style="flex:1;display:flex;align-items:center;gap:8px;font-weight:600">Batterie à la fin<input class="field" id="fixpct" type="number" inputmode="numeric" min="1" max="100" placeholder="100" style="width:88px"> %</label><button class="b-no" data-act="fixkwh" data-v="'+sel.zero+'" style="min-height:44px;padding:0 16px;border-radius:12px;border:0;font-weight:700;background:var(--accent);color:var(--accent-ink)">Calculer</button></div><p class="note">Départ pris en compte : '+S.pct0+' % (tuile Batterie) · '+nf(S.cap,1)+' kWh de batterie.</p></div>'}
   if(S.cview!=='jours'&&sel.cur)lines+='<div class="cline proj"><span>Prévision fin '+MOISL[sel.m]+'</span><span class="num">'+fmt(sel.proj)+'</span></div>';
   const monthNav=S.cview==='jours'?'<div class="toggles" style="margin-bottom:8px"><button class="b-no" style="min-height:40px;padding:0 14px;border-radius:12px;border:0;font-weight:700" data-act="cmonth" data-v="-1" aria-label="Mois précédent">‹</button><b>'+MOISL[m]+' '+y+'</b><button class="b-no" style="min-height:40px;padding:0 14px;border-radius:12px;border:0;font-weight:700" data-act="cmonth" data-v="1" aria-label="Mois suivant">›</button></div>':'';
   const total=b.reduce((a,x)=>a+x.kwh,0);
@@ -1338,7 +1340,7 @@ function setHTML(){
   </section>
   <div class="sgl">Notifications</div>
   <section class="card sgroup">
-    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v55) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
+    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v56) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
     ${S.push?sRow({ic:'send',t:'Tester la notification',act:'pushtest'}):''}
     ${sRow({ic:'flag',t:'Fin de charge',sub:'Quand l\'appli est ouverte',sw:'nfy',on:S.notif})}
     ${sRow({ic:'temp',t:'Température trop haute',sub:'Au-delà de 60 °C',sw:'talert',on:S.tempAlert})}
@@ -1352,7 +1354,7 @@ function setHTML(){
     ${sRow({ic:'flag',t:'Revoir l\'accueil',sub:'Les 3 écrans de bienvenue',act:'onb-again'})}
     ${sRow({ic:'chip',t:'Détails techniques',sub:'Signal, tension, données reçues',v:'tech'})}
   </section>
-  <p class="sver">Voltia · version 55<br><span>BWC Studio · <a href="privacy.html" style="color:inherit">Confidentialité</a></span></p>`;
+  <p class="sver">Voltia · version 56<br><span>BWC Studio · <a href="privacy.html" style="color:inherit">Confidentialité</a></span></p>`;
 }
 // ---------- Accueil à la première ouverture (3 écrans) ----------
 let onbDir=1;
@@ -1520,6 +1522,10 @@ document.addEventListener('click',e=>{
   if(a==='onb-mode'){S.onbDemo=v==='demo';renderOnb();return}
   if(a==='onb-again'){S.onb=false;S.onbStep=0;onbDir=1;S.sheet='';persist();renderOnb();return}
   if(a==='bilan-share'){shareBilan(v);return}
+  if(a==='fixkwh'){const el=document.getElementById('fixpct'),pc=Number(el&&el.value);
+    if(!(pc>S.pct0&&pc<=100)){toast({kind:'err',title:'Pourcentage à vérifier',text:'Indique un nombre entre '+(S.pct0+1)+' et 100.'});return}
+    const kwh=Math.round((pc-S.pct0)/100*S.cap/EFF*100)/100;
+    relay('set_session_kwh',{start:Number(v),kwh}).then(()=>{const r=CONSO.rows.find(x=>x.start===Number(v));if(r)r.kwh=kwh;try{localStorage.setItem('voltia-conso',JSON.stringify({t:Date.now(),rows:CONSO.rows}))}catch(e){}toast({kind:'ok',title:'Charge corrigée : '+nf(kwh)+' kWh',text:nf(kwh*S.tariff)+' € au tarif de '+String(+S.tariff).replace('.',',')+' €/kWh'});render()}).catch(e=>toast({kind:'err',title:'Correction non enregistrée',text:e.message}));return}
   if(a==='eco-go'){S.hist='conso';S.cview='mois';S.csel='';go('hist');return}
   if(a==='stop'){S.askStop=0;$('sheet-root').innerHTML='';if(LIVE.on){return command('stop')}S.charging=false;return render()}
   if(a==='start'){if(S.target&&estPct()>=S.target)toast({kind:'info',title:'Objectif de '+S.target+' % déjà atteint',text:'La charge continue jusqu\'à ce que tu l\'arrêtes.'});try{if(S.notif&&window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}if(LIVE.on){return command('start')}S.charging=true;return render()}
