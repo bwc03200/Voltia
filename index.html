@@ -10,8 +10,20 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>Voltia · Ma borne de recharge</title>
-<meta name="description" content="Voltia : application mobile de pilotage d'une borne de recharge : démarrer ou arrêter la charge, régler l'intensité, heures creuses, historique et coût. Données de démonstration.">
+<title>Voltia · Pilote ta borne de recharge depuis ton téléphone</title>
+<meta name="description" content="Démarre et arrête ta borne de recharge, arrêt automatique à 80 %, charge prête pour ton départ, coût et économies par rapport à l'essence.">
+<link rel="canonical" href="https://bwc03200.github.io/Voltia/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Voltia">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Voltia · Pilote ta borne de recharge depuis ton téléphone">
+<meta property="og:description" content="Arrêt automatique à 80 %, charge prête pour ton départ, coût et économies par rapport à l'essence.">
+<meta property="og:url" content="https://bwc03200.github.io/Voltia/">
+<meta property="og:image" content="https://bwc03200.github.io/Voltia/store/feature-graphic-1024x500.png">
+<meta property="og:image:width" content="1024"><meta property="og:image:height" content="500">
+<meta property="og:image:alt" content="Voltia, l'appli qui pilote ta borne de recharge">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Voltia","applicationCategory":"UtilitiesApplication","operatingSystem":"Android, navigateur web","inLanguage":"fr","url":"https://bwc03200.github.io/Voltia/","description":"Pilote ta borne de recharge : démarrage et arrêt, arrêt automatique à un pourcentage, charge prête pour l'heure de départ, coût et économies par rapport à l'essence.","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"publisher":{"@type":"Organization","name":"BWC Studio"}}</script>
 <meta name="claude:search" content="Application mobile de pilotage d'une borne de recharge pour véhicule électrique ou hybride rechargeable. On démarre ou arrête la charge, on règle l'intensité en ampères, on programme les heures creuses et on consulte l'historique des séances et le coût. Interface claire en trois onglets, version simplifiée d'une appli Tuya de borne. Données de démonstration.">
 <link rel="preload" href="fonts/figtree-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/bricolage-grotesque-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -56,6 +68,7 @@ h1,h2,h3{text-wrap:balance}
 </style>
 </head>
 <body>
+<noscript><main style="padding:24px;font-family:sans-serif"><h1>Voltia · Pilote ta borne de recharge</h1><p>Démarre et arrête la charge, arrêt automatique à 80 %, charge prête pour ton départ, historique, coût et économies par rapport à l'essence. Active JavaScript pour utiliser l'appli.</p><p><a href="privacy.html">Politique de confidentialité</a></p></main></noscript>
 <style>
 #app{max-width:480px;margin:0 auto;height:100%;display:flex;flex-direction:column;position:relative;background:var(--bg)}
 @media (min-width:520px){
@@ -922,7 +935,7 @@ const CAR='<svg class="car" viewBox="0 0 400 150" aria-hidden="true"><defs><line
 // Photo de la voiture : prise par l'utilisateur, gardée seulement sur ce téléphone (jamais envoyée).
 const PHOTO_K='voltia-car-photo';
 let carPhoto=ls.get(PHOTO_K)||'';
-function carVisual(){return carPhoto?'<div class="carph"><img src="'+carPhoto+'" alt="Ta voiture"></div>':CAR}
+function carVisual(){return carPhoto?'<div class="carph"><img src="'+carPhoto+'" alt="Photo de ta voiture"></div>':CAR}
 function loadCarPhoto(file){
   if(!file||!/^image\//.test(file.type)){toast('Choisis une photo (JPEG ou PNG).');return}
   const url=URL.createObjectURL(file),img=new Image();
@@ -1325,7 +1338,7 @@ function setHTML(){
   </section>
   <div class="sgl">Notifications</div>
   <section class="card sgroup">
-    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v54) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
+    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v55) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
     ${S.push?sRow({ic:'send',t:'Tester la notification',act:'pushtest'}):''}
     ${sRow({ic:'flag',t:'Fin de charge',sub:'Quand l\'appli est ouverte',sw:'nfy',on:S.notif})}
     ${sRow({ic:'temp',t:'Température trop haute',sub:'Au-delà de 60 °C',sw:'talert',on:S.tempAlert})}
@@ -1339,7 +1352,7 @@ function setHTML(){
     ${sRow({ic:'flag',t:'Revoir l\'accueil',sub:'Les 3 écrans de bienvenue',act:'onb-again'})}
     ${sRow({ic:'chip',t:'Détails techniques',sub:'Signal, tension, données reçues',v:'tech'})}
   </section>
-  <p class="sver">Voltia · version 54<br><span>BWC Studio</span></p>`;
+  <p class="sver">Voltia · version 55<br><span>BWC Studio · <a href="privacy.html" style="color:inherit">Confidentialité</a></span></p>`;
 }
 // ---------- Accueil à la première ouverture (3 écrans) ----------
 let onbDir=1;
