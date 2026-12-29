@@ -389,7 +389,7 @@ button.ecocard{cursor:pointer;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
 .ob-ch:focus-visible{outline:3px solid var(--accent)}
 .ob-f{display:grid;gap:8px;margin-top:16px}.ob-f span{font-size:14px;font-weight:600}
 .ob-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.ob-ok{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--accent-text);margin-top:8px}.ob-ok svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.ob-keyok{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--accent-text);margin-top:8px}.ob-keyok svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
 .ob-foot{display:grid;gap:8px;padding-top:24px}
 .ob-prog{display:grid;gap:8px;margin-bottom:8px}.ob-prog span{font-size:13px;font-weight:600;color:var(--muted)}
 .ob-prog i{display:block;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
@@ -1358,10 +1358,11 @@ function setHTML(){
 }
 // ---------- Accueil à la première ouverture (3 écrans) ----------
 let onbDir=1;
-function obRing(done){return ('<div class="ob-vis"><div class="ob-glow"></div><div class="ob-ring"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="obg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent-text)"/></linearGradient></defs>'+
+function obRing(done){const h='<div class="ob-vis"><div class="ob-glow"></div><div class="ob-ring"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="obg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent-text)"/></linearGradient></defs>'+
       '<circle cx="100" cy="100" r="86" fill="none" stroke="var(--line)" stroke-width="10"/><circle class="ob-arc" cx="100" cy="100" r="86" fill="none" stroke="url(#obg)" stroke-width="10" stroke-linecap="round" stroke-dasharray="540.4" stroke-dashoffset="135"/>'+
       [0,1,2,3,4,5,6,7,8,9,10,11].map(i=>'<line x1="100" y1="22" x2="100" y2="28" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" opacity=".5" transform="rotate('+(i*30)+' 100 100)"/>').join('')+
-      '</svg><img src="icons/logo-mark.png" alt="" class="ob-logo"><span class="ob-pct num">75 %</span></div>').replace(done?'stroke-dashoffset="135"':'#','stroke-dashoffset="0"').replace(done?'class="ob-arc"':'#','class="ob-arc done"').replace(done?'75 %':'#','Prête').replace(done?'class="ob-ring"':'#','class="ob-ring done"')}
+      '</svg><img src="icons/logo-mark.png" alt="" class="ob-logo"><span class="ob-pct num">75 %</span></div>';
+  return done?h.replace('stroke-dashoffset="135"','stroke-dashoffset="0"').replace('class="ob-arc"','class="ob-arc done"').replace('75 %','Prête').replace('class="ob-ring"','class="ob-ring done"'):h}
 function onbHTML(){
   const st=S.onbStep||0,lk=hasKey(),demo=S.onbDemo===true;
   const PG=[25,60,90],dots=st<3?'<div class="ob-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+PG[st]+'" aria-label="Étape '+(st+1)+' sur 3"><span>Étape '+(st+1)+' sur 3</span><i><b style="width:'+PG[st]+'%"></b></i></div>':'';
@@ -1377,7 +1378,7 @@ function onbHTML(){
       '<div class="ob-choices" role="radiogroup" aria-label="Mode">'+
       '<button class="ob-ch" role="radio" aria-checked="'+!demo+'" data-act="onb-mode" data-v="live"><b>Ma vraie borne</b><span>Avec la clé Voltia choisie dans Supabase</span><em>Conseillé pour toi</em></button>'+
       '<button class="ob-ch" role="radio" aria-checked="'+demo+'" data-act="onb-mode" data-v="demo"><b>Essayer en démo</b><span>Des valeurs d\'exemple, rien n\'est envoyé</span></button></div>'+
-      (!demo?'<label class="ob-f"><span>Clé Voltia</span><input class="field" id="vkey" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="-webkit-text-security:disc" placeholder="'+(lk?'Clé déjà enregistrée':'Colle ta clé ici')+'" aria-label="Clé Voltia"></label>'+(lk?'<p class="ob-ok">'+SI.plug+' Clé enregistrée sur ce téléphone</p>':''):'');
+      (!demo?'<label class="ob-f"><span>Clé Voltia</span><input class="field" id="vkey" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="-webkit-text-security:disc" placeholder="'+(lk?'Clé déjà enregistrée':'Colle ta clé ici')+'" aria-label="Clé Voltia"></label>'+(lk?'<p class="ob-keyok">'+SI.plug+' Clé enregistrée sur ce téléphone</p>':''):'');
     cta='<button class="ob-cta" data-act="onb-next" '+(!demo&&!lk?'disabled':'')+'>Continuer</button>';
     sec='<button class="ob-link" data-act="onb-back">Retour</button>';
   }else if(st===3){
