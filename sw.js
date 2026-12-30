@@ -1,4 +1,4 @@
-const CACHE = 'borne-v56';
+const CACHE = 'borne-v57';
 const FONTS = ['figtree-latin-400-normal','figtree-latin-500-normal','figtree-latin-600-normal','figtree-latin-700-normal','bricolage-grotesque-latin-500-normal','bricolage-grotesque-latin-700-normal','bricolage-grotesque-latin-800-normal'].map(f => './fonts/' + f + '.woff2');
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo-mark.png', ...FONTS];
 self.addEventListener('install', e => {
@@ -33,13 +33,15 @@ self.addEventListener('push', e => {
     badge: 'icons/icon-192.png',
     tag: 'voltia-charge',
     renotify: true,
-    vibrate: [300, 150, 300]
+    vibrate: [300, 150, 300],
+    data: { url: typeof d.url === 'string' && d.url.startsWith('./') ? d.url : './' }
   }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || './';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
-    for (const c of cs) { if ('focus' in c) return c.focus(); }
-    return self.clients.openWindow('./');
+    for (const c of cs) { if ('navigate' in c && url !== './') return c.navigate(url).then(x => x && x.focus()); if ('focus' in c) return c.focus(); }
+    return self.clients.openWindow(url);
   }));
 });

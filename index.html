@@ -129,6 +129,7 @@ h1,h2,h3{text-wrap:balance}
 .chip b{font-family:var(--font-display);font-size:18px;font-weight:700}
 .chip span{font-size:11.5px;color:var(--muted)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.climcard{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);padding:16px;min-height:56px;transition:transform .2s ease-out}.climcard:active{transform:scale(.98)}.climcard .ti{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent-text)}.climcard .ti svg{width:22px;height:22px}.climcard .cl-t{flex:1;display:grid;gap:2px}.climcard small{color:var(--muted);font-size:13px}.climcard .cl-go{font-size:22px;color:var(--muted)}
 .tile{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px;display:grid;gap:2px;box-shadow:var(--shadow);transition:transform .2s cubic-bezier(.2,.8,.2,1),border-color .2s ease-out;min-width:0}
 .tile:active{transform:scale(.96)}
 .tile:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -536,7 +537,7 @@ function saveDepart(){
   DEP.kind='';DEP.msg='Enregistrement…';depMsg();
   depTimer=setTimeout(async()=>{
     depTimer=null;
-    try{await relay('set_depart',{enabled:!!S.depOn,time:t5(S.depTime)});DEP.kind='ok';DEP.msg=S.depOn?'Heure de départ enregistrée : Voltia lancera la charge toute seule.':'Départ programmé désactivé.'}
+    try{await relay('set_depart',{enabled:!!S.depOn,time:t5(S.depTime),clim:!!S.depClim});DEP.kind='ok';DEP.msg=S.depOn?'Heure de départ enregistrée : Voltia lancera la charge toute seule.':'Départ programmé désactivé.'}
     catch(e){DEP.kind='err';DEP.msg='Pas enregistré : '+e.message+'. Réessaie dans un instant.'}
     depMsg();persist();
   },900);
@@ -632,6 +633,10 @@ function syncWatch(force){
   if(!force&&sg===LIVE.wsig)return;
   LIVE.wsig=sg;relay('watch',{pct0:S.pct0,cap:S.cap}).catch(()=>{LIVE.wsig=''});
 }
+// MyPeugeot : seule appli autorisée à commander le chauffage et la clim de la voiture (serveur Peugeot fermé aux autres applis).
+const MYP_PKG='com.psa.mym.mypeugeot',MYP_STORE='https://play.google.com/store/apps/details?id='+MYP_PKG;
+const MYP_URL='intent://#Intent;package='+MYP_PKG+';S.browser_fallback_url='+encodeURIComponent(MYP_STORE)+';end';
+function climHTML(){return `<a class="card climcard" href="${/Android/i.test(navigator.userAgent)?MYP_URL:MYP_STORE}" rel="noopener"><span class="ti">${TI.clim}</span><span class="cl-t"><b>Chauffage ou clim</b><small>Ouvre MyPeugeot pour préchauffer ta voiture${S.depOn&&S.depClim?' · rappel 15 min avant '+t5(S.depTime).replace(':',' h '):''}</small></span><span class="cl-go" aria-hidden="true">›</span></a>`}
 function syncTarget(force){
   if(!LIVE.on||!LIVE.ok)return;
   const sg=(S.target||0)+'|'+S.pct0+'|'+S.cap;
@@ -723,7 +728,7 @@ function applyLive(d){
   if(d&&d.online!==false&&LIVE.offUntil&&Date.now()<LIVE.offUntil)d=Object.assign({},d,{online:false});
   LIVE.data=d;LIVE.ok=true;LIVE.err='';
   LIVE.tDone=!!d.targetDone;
-  if(d.depart&&!depTimer&&d.depart.time){S.depOn=!!d.depart.enabled;S.depTime=d.depart.time}
+  if(d.depart&&!depTimer&&d.depart.time){S.depOn=!!d.depart.enabled;S.depTime=d.depart.time;if(typeof d.depart.clim==='boolean')S.depClim=d.depart.clim}
   if(d.online===false){S.charging=false;LIVE.lastOn=false;return}
   const charging=d.on&&d.state==='charger_charging';
   const wasOn=LIVE.lastOn;
@@ -997,6 +1002,7 @@ function homeHTML(){
 ${(()=>{const T=[`<button class="tile" data-act="sheet" data-v="speed"><span class="ti">${TI.speed}</span><span class="tl">Vitesse</span><b class="num">${S.amps} A</b><small>Intensité réglée</small></button>`,`<button class="tile ${S.sched||S.depOn?'act':''}" data-act="sheet" data-v="sched"><span class="ti">${TI.moon}</span><span class="tl">${S.depOn?'Programmation':'Heures creuses'}</span><b class="num">${schedVal}</b><small>${S.depOn?'Prête à l\'heure':S.sched?'Automatique':'Charge à la demande'}</small></button>`,`<button class="tile" data-act="sheet" data-v="batt"><span class="ti">${TI.batt}</span><span class="tl">Batterie</span><b class="num">${S.pct0} % au départ</b><small class="num">${S.target?'Arrêt à '+S.target+' %':nf(S.cap,1)+' kWh'}</small></button>`,`<button class="tile ${t!==null&&t>=60?'hot':''}" data-act="sheet" data-v="borne"><span class="ti">${TI.temp}</span><span class="tl">Borne</span><b class="num" id="temp-t">${t===null?'—':nf(t,Number.isInteger(t)?0:1)+' °C'}</b><small id="cable">${cableTxt()}</small></button>`],K=['speed','sched','batt','borne'];
   const at=K.indexOf(S.sheet);let o='';T.forEach((t,n)=>{o+=t.replace('class="tile','class="tile'+(n===at?' sel':''));if(at>=0&&n===(at<2?1:3))o+=panelHTML(S.sheet,at%2===1)});return o})()}
   </section>
+  ${climHTML()}
   ${LIVE.on&&CONSO.loaded?ecoCardHTML(monthKwh().k,'Ce mois-ci · '+monthKwh().n+' charge'+(monthKwh().n>1?'s':''),true):''}
   <section class="card" aria-labelledby="h-chart">
     <div class="card-h"><h2 id="h-chart">Évolution</h2><button class="ibtn" data-act="sheet" data-v="info" aria-label="Comment c'est calculé">${TI.info}</button></div>
@@ -1025,7 +1031,7 @@ function sheetBody(k){
     <p class="note sch ${SCH.kind}" id="sch-msg" role="status" aria-live="polite">${SCH.msg}</p>
     <div class="row" style="margin-top:8px"><div class="l"><h2 style="margin:0">Prête pour le départ</h2><span>Voltia lance la charge juste assez tôt pour finir à l'heure${S.target?' (objectif '+S.target+' %)':''}</span></div>
       <label class="sw"><input type="checkbox" id="depon" ${S.depOn?'checked':''} aria-label="Prête pour l'heure du départ"><i></i></label></div>
-    ${S.depOn?`<div class="times"><label>Départ<input class="field" type="time" id="deptime" value="${t5(S.depTime)}"></label></div><p class="note" style="color:var(--ink);font-weight:600" id="dep-plan">${depText()}</p><p class="note">Branche la voiture et mets à jour le niveau au branchement (tuile Batterie). Les heures creuses se coupent toutes seules : un seul des deux pilote la borne.</p>`:''}
+    ${S.depOn?`<div class="times"><label>Départ<input class="field" type="time" id="deptime" value="${t5(S.depTime)}"></label></div><p class="note" style="color:var(--ink);font-weight:600" id="dep-plan">${depText()}</p><label class="row" style="margin-top:8px"><span class="l"><b>Rappel préchauffage</b><span>Notification 15 min avant le départ, qui ouvre MyPeugeot</span></span><span class="sw"><input type="checkbox" id="depclim" ${S.depClim?'checked':''} aria-label="Rappel préchauffage"><i></i></span></label><p class="note">Branche la voiture et mets à jour le niveau au branchement (tuile Batterie). Les heures creuses se coupent toutes seules : un seul des deux pilote la borne.</p>`:''}
     <p class="note sch ${DEP.kind}" id="dep-msg" role="status" aria-live="polite">${DEP.msg}</p>`;
   if(k==='batt')return `<h2>Batterie</h2>
     <div class="row" style="display:block"><div class="l"><b>Arrêt automatique</b><span>La borne s'arrête seule à ce niveau, même appli fermée</span></div>
@@ -1298,6 +1304,7 @@ function demoHist(){
 }
 
 // ---------- Réglages : liste groupée façon réglages du téléphone ----------
+TI.clim='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/></svg>';
 const SI={
  plug:'<svg viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v5"/></svg>',
  amp:'<svg viewBox="0 0 24 24"><path d="M12 14l4-4"/><path d="M3.3 17a9 9 0 1 1 17.4 0"/><circle cx="12" cy="14" r="1.6"/></svg>',
@@ -1340,7 +1347,7 @@ function setHTML(){
   </section>
   <div class="sgl">Notifications</div>
   <section class="card sgroup">
-    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v56) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
+    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v57) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
     ${S.push?sRow({ic:'send',t:'Tester la notification',act:'pushtest'}):''}
     ${sRow({ic:'flag',t:'Fin de charge',sub:'Quand l\'appli est ouverte',sw:'nfy',on:S.notif})}
     ${sRow({ic:'temp',t:'Température trop haute',sub:'Au-delà de 60 °C',sw:'talert',on:S.tempAlert})}
@@ -1354,7 +1361,7 @@ function setHTML(){
     ${sRow({ic:'flag',t:'Revoir l\'accueil',sub:'Les 3 écrans de bienvenue',act:'onb-again'})}
     ${sRow({ic:'chip',t:'Détails techniques',sub:'Signal, tension, données reçues',v:'tech'})}
   </section>
-  <p class="sver">Voltia · version 56<br><span>BWC Studio · <a href="privacy.html" style="color:inherit">Confidentialité</a></span></p>`;
+  <p class="sver">Voltia · version 57<br><span>BWC Studio · <a href="privacy.html" style="color:inherit">Confidentialité</a></span></p>`;
 }
 // ---------- Accueil à la première ouverture (3 écrans) ----------
 let onbDir=1;
@@ -1553,6 +1560,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='sched'){S.sched=t.checked;if(S.sched&&S.depOn){S.depOn=false;DEP.msg=''}render();saveSchedule()}
+  else if(t.id==='depclim'){S.depClim=t.checked;render();saveDepart()}
   else if(t.id==='depon'){S.depOn=t.checked;if(S.depOn&&S.sched){S.sched=false}render();saveDepart()}
   else if(t.id==='deptime'){if(t.value){S.depTime=t.value;persist();const el=document.getElementById('dep-plan');if(el)el.textContent=depText();saveDepart()}}
   else if(t.id==='from'){if(t.value){S.from=t.value;persist();saveSchedule()}}
@@ -1576,10 +1584,11 @@ window.addEventListener('hashchange',()=>{const t=TABS.find(x=>x[3]===location.h
 
 function boot(d){
   if(!d&&!hot){try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}
-  S=Object.assign({tab:'home',charging:true,amps:12,maxAmps:16,sched:false,from:'22:30',to:'06:30',tariff:0.25,tempAlert:true,pal:'indigo',cap:12.4,pct0:20,notif:true,ser:null,alerted100:false,elapsed:480,energy:0.27,hist:'conso',tech:false,carName:'Peugeot 408',cview:'mois',cunit:'eur',ecoKwh:17,ecoL:6.5,ecoP:2.10,target:null,tsig:'',depOn:false,depTime:'07:30'},d||{});S.sheet='';
+  S=Object.assign({tab:'home',charging:true,amps:12,maxAmps:16,sched:false,from:'22:30',to:'06:30',tariff:0.25,tempAlert:true,pal:'indigo',cap:12.4,pct0:20,notif:true,ser:null,alerted100:false,elapsed:480,energy:0.27,hist:'conso',tech:false,carName:'Peugeot 408',cview:'mois',cunit:'eur',ecoKwh:17,ecoL:6.5,ecoP:2.10,target:null,tsig:'',depOn:false,depTime:'07:30',depClim:true},d||{});S.sheet='';
   if(S.onb===undefined)S.onb=hasKey();S.onbStep=0;
   // Raccourcis de l'icône (appui long) : ./?a=start | stop | hist
-  try{const q=new URLSearchParams(location.search).get('a');if(/^(start|stop|hist)$/.test(q)){SC.pending=q;history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
+  try{const q=new URLSearchParams(location.search).get('a');if(q==='clim'){history.replaceState(null,'',location.pathname+location.hash);setTimeout(()=>toast({kind:'info',title:'Préchauffe ta voiture',text:'Touche la carte « Chauffage ou clim » pour ouvrir MyPeugeot.'}),600)}
+  if(/^(start|stop|hist)$/.test(q)){SC.pending=q;history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
   if(SC.pending==='hist'){S.tab='hist';S.hist='conso';SC.pending=''}
   const t=TABS.find(x=>x[3]===location.hash.slice(1));if(t)S.tab=t[0];
   if(hot&&hot.snapshot)hot.snapshot(()=>S);
