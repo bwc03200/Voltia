@@ -259,7 +259,7 @@ h1,h2,h3{text-wrap:balance}
 .note.warn{color:var(--warn)}
 </style>
 <style>
-#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
 #tabs button{border:0;background:transparent;padding:8px 4px 7px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:12.5px;font-weight:600;cursor:pointer;border-radius:16px;transition:background .2s ease-out,color .2s ease-out}
 #tabs button svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #tabs button[aria-current="page"]{color:var(--accent-text);background:var(--accent-soft)}
@@ -514,12 +514,13 @@ let S,animate=true;
 const ICON={
  home:'<svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
  hist:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ map:'<svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><path d="M13 6.5 10 11h4l-3 4.5"/></svg>',
  set:'<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>',
  play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>',
  stop:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/></svg>'
 };
-const TABS=[['home','Charge',ICON.home,'accueil'],['hist','Historique',ICON.hist,'historique'],['set','Réglages',ICON.set,'reglages']];
-const TITLES={home:'Voltia',hist:'Historique',set:'Réglages'};
+const TABS=[['home','Charge',ICON.home,'accueil'],['hist','Historique',ICON.hist,'historique'],['map','Bornes',ICON.map,'bornes'],['set','Réglages',ICON.set,'reglages']];
+const TITLES={home:'Voltia',hist:'Historique',map:'Bornes',set:'Réglages'};
 
 /* ===== Connexion à la vraie borne (relais Supabase -> Tuya) ===== */
 const RK={url:'voltia-relay',key:'voltia-key',on:'voltia-live'};
@@ -657,6 +658,7 @@ function applyPal(){
   }catch(e){}
 }
 const EFF=0.9;
+window.VB={get S(){return S},EFF,toast:m=>toast(m),estPct:()=>estPct(),render:()=>render()};
 const b64u=t=>{const p='='.repeat((4-t.length%4)%4),b=(t+p).replace(/-/g,'+').replace(/_/g,'/'),r=atob(b);return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
 function syncWatch(force){
   if(!S.push||!LIVE.on)return;
@@ -1378,7 +1380,7 @@ function setHTML(){
   </section>
   <div class="sgl">Notifications</div>
   <section class="card sgroup">
-    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v59) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
+    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v60) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
     ${S.push?sRow({ic:'send',t:'Tester la notification',act:'pushtest'}):''}
     ${sRow({ic:'flag',t:'Fin de charge',sub:'Quand l\'appli est ouverte',sw:'nfy',on:S.notif})}
     ${sRow({ic:'temp',t:'Température trop haute',sub:'Au-delà de 60 °C',sw:'talert',on:S.tempAlert})}
@@ -1392,7 +1394,7 @@ function setHTML(){
     ${sRow({ic:'flag',t:'Revoir l\'accueil',sub:'Les 3 écrans de bienvenue',act:'onb-again'})}
     ${sRow({ic:'chip',t:'Détails techniques',sub:'Signal, tension, données reçues',v:'tech'})}
   </section>
-  <p class="sver">Voltia · version 59<br><span>BWC Studio · <a href="privacy.html" style="color:inherit">Confidentialité</a></span></p>`;
+  <p class="sver">Voltia · version 60<br><span>BWC Studio · <a href="privacy.html" style="color:inherit">Confidentialité</a></span></p>`;
 }
 // ---------- Accueil à la première ouverture (3 écrans) ----------
 let onbDir=1;
@@ -1486,7 +1488,8 @@ function render(){
   const v=$('view');
   v.classList.toggle('enter',animate);
   if(animate){v.scrollTop=0;animate=false}
-  v.innerHTML=S.tab==='home'?homeHTML():S.tab==='hist'?histHTML():setHTML();
+  v.innerHTML=S.tab==='home'?homeHTML():S.tab==='hist'?histHTML():S.tab==='map'?(window.VBornes?VBornes.html():'<p class="note">Chargement…</p>'):setHTML();
+  if(S.tab==='map'&&window.VBornes)VBornes.after();
   $('tabs').innerHTML=TABS.map(t=>`<button data-act="tab" data-v="${t[0]}" ${S.tab===t[0]?'aria-current="page"':''}>${t[2]}${t[1]}</button>`).join('');
   refreshSheet();persist();
 }
@@ -1640,5 +1643,6 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!hot){
 }
 })();
 </script>
+<script src="bornes.js" defer></script>
 </body>
 </html>
