@@ -12,5 +12,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: node cli/memoire.cjs verif
       - run: node cli/syntaxe.js
       - run: node --test cli/*.test.js
