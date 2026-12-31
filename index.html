@@ -226,10 +226,7 @@ h1,h2,h3{text-wrap:balance}
 .tile:active,.climcard:active{transform:scale(.97,.94);transition-duration:.08s}
 /* Anticipation : l'icône recule un peu avant l'action. */
 .cta svg{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}.cta:active svg{transform:translateX(-3px) scale(.92);transition-duration:.08s}
-/* Décalage à l'ouverture d'un onglet. */
-@keyframes stag{from{opacity:0;transform:translateY(10px)}}
-.enter #view>*,.enter>*{animation:stag .32s cubic-bezier(.2,.8,.2,1) both}
-.enter>*:nth-child(2){animation-delay:40ms}.enter>*:nth-child(3){animation-delay:80ms}.enter>*:nth-child(4){animation-delay:120ms}.enter>*:nth-child(5){animation-delay:160ms}.enter>*:nth-child(n+6){animation-delay:200ms}
+
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--bg);padding:4px;border-radius:16px}
 .seg button{border:0;background:transparent;border-radius:12px;padding:10px 4px;cursor:pointer;font-weight:600;font-size:14.5px;color:var(--muted);line-height:1.2;transition:background .2s ease-out,color .2s ease-out,box-shadow .2s ease-out}
 .seg button small{display:block;font-weight:500;font-size:12px;opacity:.85}
@@ -1488,8 +1485,7 @@ function render(){
   $('title').textContent=TITLES[S.tab];updatePill();
   const v=$('view');
   v.classList.toggle('enter',animate);
-  // Décalage : à l'ouverture d'un onglet, les cartes arrivent l'une après l'autre (40 ms d'écart).
-  if(animate){v.scrollTop=0;animate=false;v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter');clearTimeout(v._en);v._en=setTimeout(()=>v.classList.remove('enter'),700)}
+  if(animate){v.scrollTop=0;animate=false}
   v.innerHTML=S.tab==='home'?homeHTML():S.tab==='hist'?histHTML():setHTML();
   $('tabs').innerHTML=TABS.map(t=>`<button data-act="tab" data-v="${t[0]}" ${S.tab===t[0]?'aria-current="page"':''}>${t[2]}${t[1]}</button>`).join('');
   refreshSheet();persist();
