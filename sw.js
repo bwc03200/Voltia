@@ -1,4 +1,4 @@
-const CACHE = 'borne-v60';
+const CACHE = 'borne-v61';
 const FONTS = ['figtree-latin-400-normal','figtree-latin-500-normal','figtree-latin-600-normal','figtree-latin-700-normal','bricolage-grotesque-latin-500-normal','bricolage-grotesque-latin-700-normal','bricolage-grotesque-latin-800-normal'].map(f => './fonts/' + f + '.woff2');
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo-mark.png', './bornes.js', './vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css', ...FONTS];
 self.addEventListener('install', e => {

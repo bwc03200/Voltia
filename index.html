@@ -1380,7 +1380,7 @@ function setHTML(){
   </section>
   <div class="sgl">Notifications</div>
   <section class="card sgroup">
-    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v60) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
+    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v61) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
     ${S.push?sRow({ic:'send',t:'Tester la notification',act:'pushtest'}):''}
     ${sRow({ic:'flag',t:'Fin de charge',sub:'Quand l\'appli est ouverte',sw:'nfy',on:S.notif})}
     ${sRow({ic:'temp',t:'Température trop haute',sub:'Au-delà de 60 °C',sw:'talert',on:S.tempAlert})}
@@ -1394,7 +1394,7 @@ function setHTML(){
     ${sRow({ic:'flag',t:'Revoir l\'accueil',sub:'Les 3 écrans de bienvenue',act:'onb-again'})}
     ${sRow({ic:'chip',t:'Détails techniques',sub:'Signal, tension, données reçues',v:'tech'})}
   </section>
-  <p class="sver">Voltia · version 60<br><span>BWC Studio · <a href="privacy.html" style="color:inherit">Confidentialité</a></span></p>`;
+  <p class="sver">Voltia · version 61<br><span>BWC Studio · <a href="privacy.html" style="color:inherit">Confidentialité</a></span></p>`;
 }
 // ---------- Accueil à la première ouverture (3 écrans) ----------
 let onbDir=1;

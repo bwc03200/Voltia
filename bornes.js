@@ -25,7 +25,7 @@ B=Object.assign({view:'carte',f:{plug:'t2',pmin:0,free:false,dispo:false,h24:fal
 B.f=Object.assign({plug:'t2',pmin:0,free:false,dispo:false,h24:false,pmr:false},B.f);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(B))}catch(e){}};
 
-const M={map:null,el:null,marks:null,line:null,me:null,stations:[],byId:{},dyn:{},loading:false,err:'',more:false,zoomOut:false,sel:null,seq:0,sug:[],sugFor:'',plan:null,planning:false,planErr:'',pubForm:false};
+const M={tk:null,map:null,el:null,marks:null,line:null,me:null,stations:[],byId:{},dyn:{},loading:false,err:'',more:false,zoomOut:false,sel:null,seq:0,sug:[],sugFor:'',plan:null,planning:false,planErr:'',pubForm:false};
 
 async function getJSON(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 
@@ -70,6 +70,14 @@ function ptStatus(p){
   return'inconnu';
 }
 function stStatus(s){const a=s.pts.map(ptStatus);if(a.includes('libre'))return'libre';if(a.length&&a.every(x=>x==='hs'))return'hs';if(a.includes('occupe'))return'occupe';return'inconnu'}
+function tarif(s){
+  const i=s.i||{};if(i.gratuit)return{kwh:0,min:null,txt:'Gratuite'};
+  const t=String(i.tarification||'').replace(/\s+/g,' '),num=x=>parseFloat(x.replace(',','.'));
+  const k=[...t.matchAll(/(\d+(?:[.,]\d+)?)\s*(?:€|eur(?:os?)?)\s*(?:TTC\s*)?(?:\/|par|le)\s*kwh/gi)].map(m=>num(m[1])).filter(v=>v>0&&v<3);
+  const m=[...t.matchAll(/(\d+(?:[.,]\d+)?)\s*(?:€|eur(?:os?)?)\s*(?:TTC\s*)?(?:\/|par|la)\s*(?:min|minute)/gi)].map(x=>num(x[1])).filter(v=>v>0&&v<2);
+  return{kwh:k.length?Math.min(...k):null,kmax:k.length>1?Math.max(...k):null,min:m.length?Math.min(...m):null,txt:t};
+}
+function prixRef(s){const n=B.notes[s.id]||{},t=tarif(s);return n.price!=null?{v:n.price,own:true,t}:{v:t.kwh,own:false,t}}
 const maxKw=s=>Math.max(0,...s.pts.map(p=>p.kw));
 const freeCount=s=>s.pts.filter(p=>ptStatus(p)==='libre').length;
 const is24=s=>/24\s*\/\s*7|24\s*h|00:00\s*-\s*(23:59|24:00)/i.test(s.i.horaires||'');
@@ -163,7 +171,7 @@ function chargeTime(s,from,to){
 function plugsTxt(p){return[p.t2&&'Type 2'+(p.cable?' (câble attaché)':''),p.ccs&&'Combo CCS',p.cha&&'CHAdeMO',p.ef&&'Domestique',p.au&&'Autre'].filter(Boolean).join(', ')||'Prise non précisée'}
 function detailHTML(s){
   const S=VB().S,i=s.i||{},st=stStatus(s),fav=!!B.favs[s.id],n=B.notes[s.id]||{},p0=B.trip.p0==null?Math.round(VB().estPct()):B.trip.p0;
-  const ct=chargeTime(s,Math.min(p0,79),80),price=n.price||(i.gratuit?0:null);
+  const ct=chargeTime(s,Math.min(p0,79),80),price=prixRef(s).v;
   const yes=(v,t)=>v?'<span class="bbad ok">'+t+'</span>':'';
   const tel=String(i.telephone_operateur||'').replace(/[^\d+]/g,''),mail=/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(i.contact_operateur||'')?i.contact_operateur:'';
   const pts=s.pts.map((p,ix)=>{const ps=ptStatus(p),d=M.dyn[p.id];return'<li><span class="bdot" style="--c:'+ST[ps][1]+'"></span><div><b>Point '+(ix+1)+' · '+nf(p.kw,p.kw%1?1:0)+' kW</b><small>'+esc(plugsTxt(p))+'</small></div><span class="bps" style="color:'+ST[ps][1]+'">'+ST[ps][0]+(d&&d.t&&ps!=='inconnu'?'<small>'+ago(d.t)+'</small>':'')+'</span></li>'}).join('');
@@ -173,6 +181,7 @@ function detailHTML(s){
    <button class="bfav${fav?' on':''}" data-b="fav" aria-pressed="${fav}" aria-label="${fav?'Retirer des favoris':'Ajouter aux favoris'}">★</button></div>
   <p class="bst" style="color:${ST[st][1]}"><span class="bdot" style="--c:${ST[st][1]}"></span>${ST[st][0]}${st==='libre'?' · '+freeCount(s)+' sur '+s.pts.length:''} · ${nf(dist(s),1)} km</p>
   <p class="baddr">${esc(s.addr)}</p>
+  ${prixHTML(s,ct)}
   <div class="bbads">${yes(i.gratuit,'Gratuite')}${!i.gratuit?'<span class="bbad">Payante</span>':''}${yes(is24(s),'24 h/24')}${yes(isPmr(s),'Accès PMR')}${yes(i.reservation,'Réservable')}${yes(i.paiement_cb,'Carte bancaire')}</div>
   <div class="bgo"><a class="cta bgo1" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}&travelmode=driving" target="_blank" rel="noopener">Y aller</a><a class="bgo2" href="https://waze.com/ul?ll=${s.lat},${s.lon}&navigate=yes" target="_blank" rel="noopener">Waze</a><button class="bgo2" data-b="share">Partager</button></div>
   <h4>Points de charge</h4><ul class="bpts">${pts}</ul>
@@ -192,6 +201,14 @@ function detailHTML(s){
   ${M.pubForm?pubFormHTML(s,ct,price):'<button class="b-no bwide" data-b="pubopen">J\'ai rechargé ici</button>'}
   <div class="bgo">${tel?'<a class="bgo2" href="tel:'+esc(tel)+'">Appeler l\'opérateur</a>':''}${mail?'<a class="bgo2" href="mailto:'+esc(mail)+'?subject='+encodeURIComponent('Borne '+(s.pts[0]&&s.pts[0].id||s.id)+' : problème')+'">Signaler un problème</a>':''}</div>
   </section>`;
+}
+function prixHTML(s,ct){
+  const P=prixRef(s),S=VB().S,t=P.t,home=ct.kwh*S.tariff;
+  if(P.v==null&&t.min==null)return'<div class="bprix unk"><b>Prix non communiqué</b><span>Demande-le sur l\'écran de la borne avant de brancher, puis note-le plus bas (« Ton prix »).</span></div>';
+  const big=P.v==null?nf(t.min,2)+' €/min':P.v===0?'Gratuit':nf(P.v,2)+' €/kWh';
+  const sub=[P.own?'ton prix noté':'prix annoncé par l\'opérateur',!P.own&&t.kmax?'jusqu\'à '+nf(t.kmax,2)+' € selon le paiement':'',P.v!=null&&t.min?'+ '+nf(t.min,2)+' €/min':''].filter(Boolean).join(' · ');
+  const cost=P.v!=null?ct.kwh*P.v+(t.min?t.min*ct.min:0):null;
+  return'<div class="bprix"><span class="bprix-l">Avant de brancher</span><b class="num">'+big+'</b><span>'+sub+'</span>'+(cost!=null?'<span class="bprix-c">Ta recharge ('+nf(ct.kwh,1)+' kWh) ≈ <b>'+nf(cost,2)+' €</b> · '+nf(home,2)+' € à la maison</span>':'')+'</div>';
 }
 function pubFormHTML(s,ct,price){
   return`<div class="bpub"><label>Énergie<input class="field num" id="b-pkwh" type="number" inputmode="decimal" step="0.1" min="0" value="${nf(ct.kwh,1).replace(',','.')}"> kWh</label><label>Payé<input class="field num" id="b-peur" type="number" inputmode="decimal" step="0.01" min="0" value="${price!=null?(ct.kwh*price).toFixed(2):''}"> €</label>
@@ -293,9 +310,16 @@ function inner(){
     const sum=a=>[a.reduce((s,x)=>s+x.kwh,0),a.reduce((s,x)=>s+x.eur,0)];const [mk1,me1]=sum(mm),[yk,ye]=sum(yy);
     h+=`<section class="card bsum"><div><b class="num">${nf(me1,2)} €</b><span>ce mois · ${nf(mk1,1)} kWh</span></div><div><b class="num">${nf(ye,2)} €</b><span>cette année · ${nf(yk,1)} kWh</span></div></section>
     <label class="bl" for="b-pp">Prix moyen des bornes publiques (pour les trajets)</label><p class="bpick"><input class="field num" id="b-pp" type="number" inputmode="decimal" step="0.01" min="0" value="${B.pprice}" style="width:96px"> €/kWh · voiture : <select id="b-obc"><option value="3.7"${B.obc===3.7?' selected':''}>3,7 kW</option><option value="7.4"${B.obc===7.4?' selected':''}>7,4 kW</option><option value="11"${B.obc===11?' selected':''}>11 kW</option></select></p>
-    ${B.pub.length?'<div class="blist">'+B.pub.slice().sort((a,b)=>b.t-a.t).map(x=>'<div class="brow"><div><b>'+esc(x.name)+'</b><small>'+new Date(x.t).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})+' · '+nf(x.kwh,1)+' kWh · '+nf(x.eur,2)+' €'+(x.kwh?' ('+nf(x.eur/x.kwh,2)+' €/kWh)':'')+'</small></div><button class="blink" data-b="pubdel" data-v="'+x.t+'" aria-label="Supprimer">Supprimer</button></div>').join('')+'</div>':'<p class="note">Tes recharges sur bornes publiques s\'ajoutent ici depuis la fiche d\'une borne (« J\'ai rechargé ici »). Les charges à la maison restent dans Historique.</p>'}`;
+    ${B.pub.length?'<div class="blist">'+B.pub.slice().sort((a,b)=>b.t-a.t).map(ticketHTML).join('')+'</div>':'<p class="note">Tes recharges sur bornes publiques s\'ajoutent ici depuis la fiche d\'une borne (« J\'ai rechargé ici »). Les charges à la maison restent dans Historique.</p>'}`;
   }
   return h+'<p class="note bsrc">Bornes de France : base nationale IRVE (data.gouv.fr), disponibilité quand l\'opérateur la publie. Fond de carte et trajets : IGN.</p>';
+}
+function ticketHTML(x){
+  const eff=x.kwh?x.eur/x.kwh:0,home=x.kwh*(x.home!=null?x.home:VB().S.tariff),exp=x.ann!=null?x.kwh*x.ann:null,gap=exp!=null?x.eur-exp:null;
+  const verdict=gap==null?'<span class="btk-v">Pas de prix annoncé pour comparer</span>':Math.abs(gap)<=Math.max(0.1,exp*0.03)?'<span class="btk-v ok">✓ Conforme au prix '+(x.own?'noté':'annoncé')+'</span>':gap>0?'<span class="btk-v ko">Payé '+nf(gap,2)+' € de plus que prévu</span>':'<span class="btk-v ok">Payé '+nf(-gap,2)+' € de moins que prévu</span>';
+  const d=new Date(x.t),open=M.tk===x.t;
+  return'<div class="btk'+(open?' open':'')+'"><button class="btk-h" data-b="tk" data-v="'+x.t+'" aria-expanded="'+open+'"><div><b>'+esc(x.name)+'</b><small>'+d.toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})+' · '+nf(x.kwh,1)+' kWh</small></div><b class="num">'+nf(x.eur,2)+' €</b></button>'+
+   (open?'<dl class="btk-b"><dt>Énergie</dt><dd>'+nf(x.kwh,2)+' kWh</dd><dt>Payé</dt><dd>'+nf(x.eur,2)+' €</dd><dt>Prix réel</dt><dd>'+nf(eff,3)+' €/kWh</dd><dt>Prix '+(x.own?'noté':'annoncé')+'</dt><dd>'+(x.ann!=null?nf(x.ann,2)+' €/kWh → '+nf(exp,2)+' €':'—')+'</dd><dt>À la maison</dt><dd>'+nf(home,2)+' € ('+nf(x.eur-home,2)+' € d\'écart)</dd></dl>'+verdict+'<div class="bgo"><button class="bgo2" data-b="tkshare" data-v="'+x.t+'">Partager le ticket</button><button class="blink" data-b="pubdel" data-v="'+x.t+'">Supprimer</button></div>':verdict)+'</div>';
 }
 function tripsHTML(){
   if(!B.trips.length)return'';
@@ -330,6 +354,8 @@ document.addEventListener('click',e=>{
   if(a==='tripdel'){B.trips.splice(+v,1);save();paint();return}
   if(a==='tripshare'&&M.plan){const P=M.plan,wp=P.stops.map(x=>x.s.lat+','+x.s.lon).join('|');
     share('Trajet Voltia',P.from.label+' → '+P.to.label+' : '+nf(P.D)+' km, '+P.stops.length+' arrêt'+(P.stops.length>1?'s':'')+' recharge.','https://www.google.com/maps/dir/?api=1&origin='+P.from.lat+','+P.from.lon+'&destination='+P.to.lat+','+P.to.lon+(wp?'&waypoints='+encodeURIComponent(wp):'')+'&travelmode=driving');return}
+  if(a==='tk'){M.tk=M.tk===+v?null:+v;paint();return}
+  if(a==='tkshare'){const x=B.pub.find(y=>String(y.t)===v);if(x)share('Ticket de recharge','Recharge '+x.name+' le '+new Date(x.t).toLocaleDateString('fr-FR')+' : '+nf(x.kwh,2)+' kWh, '+nf(x.eur,2)+' € ('+nf(x.kwh?x.eur/x.kwh:0,3)+' €/kWh)'+(x.ann!=null?', prix annoncé '+nf(x.ann,2)+' €/kWh':'')+'.','');return}
   if(a==='pubdel'){B.pub=B.pub.filter(x=>String(x.t)!==v);save();paint();return}
   if(!s)return;
   if(a==='fav'){if(B.favs[s.id])delete B.favs[s.id];else B.favs[s.id]={name:s.name,brand:s.brand,addr:s.addr,lat:s.lat,lon:s.lon,i:s.i,pts:s.pts};save();try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}paintList();return}
@@ -339,7 +365,7 @@ document.addEventListener('click',e=>{
   if(a==='pubcancel'){M.pubForm=false;paintList();return}
   if(a==='pubsave'){const k=parseFloat(String((document.getElementById('b-pkwh')||{}).value||'').replace(',','.')),eu=parseFloat(String((document.getElementById('b-peur')||{}).value||'').replace(',','.'));
     if(!(k>0)){VB().toast('Indique l\'énergie rechargée.');return}
-    B.pub.push({t:Date.now(),id:s.id,name:s.name,kwh:k,eur:eu>=0?eu:0});save();M.pubForm=false;paintList();VB().toast('Recharge ajoutée au carnet.');return}
+    B.pub.push({t:Date.now(),id:s.id,name:s.name,kwh:k,eur:eu>=0?eu:0,ann:prixRef(s).v,own:prixRef(s).own,home:VB().S.tariff});save();M.pubForm=false;paintList();VB().toast('Recharge ajoutée au carnet.');return}
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.id&&t.id.startsWith('b-q-'))suggest(t.value,t.id.slice(4))});
 document.addEventListener('change',e=>{
@@ -397,7 +423,11 @@ const css=`:root{--b-libre:#15803d;--b-occupe:#c2410c;--b-hs:#b91c1c;--b-inconnu
 .b3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.b3 label{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--muted)}.b3 span{display:flex;align-items:center;gap:4px;color:var(--ink)}.b3 .field{width:100%;min-width:0}
 .bsum{display:grid;grid-template-columns:1fr 1fr;gap:12px}.bsum>div{display:grid}.bsum b{font-size:28px}.bsum span{color:var(--muted);font-size:13px}
 .blink{all:unset;cursor:pointer;color:var(--accent-text);font-weight:700;padding:8px;min-height:32px}
-.bcmp{margin:8px 0 0;padding:12px;border-radius:14px;background:var(--line);font-size:14px}.berr{color:var(--stop)}.bsrc{font-size:12px}`;
+.bcmp{margin:8px 0 0;padding:12px;border-radius:14px;background:var(--line);font-size:14px}.bprix{display:grid;gap:2px;padding:14px;border-radius:16px;background:var(--accent-soft);color:var(--ink)}.bprix b.num{font-size:30px;line-height:1.1}.bprix span{font-size:13px;color:var(--muted)}.bprix .bprix-l{font-weight:700;color:var(--accent-text);font-size:12px;text-transform:none}.bprix .bprix-c{color:var(--ink);font-size:14px;margin-top:4px}.bprix.unk{background:var(--line)}
+.btk{border-radius:16px;background:var(--card);border:1px solid var(--line);padding:4px 14px 12px;display:grid;gap:6px}.btk-h{all:unset;cursor:pointer;display:flex;gap:12px;align-items:center;min-height:52px}.btk-h>div{flex:1;display:grid;min-width:0}.btk-h small{color:var(--muted);font-size:13px}.btk-h b.num{font-size:18px}
+.btk.open{border-style:dashed}.btk-b{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:14px;border-top:1px dashed var(--line);padding-top:8px}.btk-b dt{color:var(--muted)}.btk-b dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.btk-v{font-size:13px;font-weight:700;color:var(--muted)}.btk-v.ok{color:var(--b-libre)}.btk-v.ko{color:var(--b-hs)}
+.berr{color:var(--stop)}.bsrc{font-size:12px}`;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
 window.VBornes={html(){return'<div id="b-root">'+inner()+'</div>'},after};
