@@ -658,7 +658,7 @@ function applyPal(){
   }catch(e){}
 }
 const EFF=0.9;
-window.VB={get S(){return S},EFF,toast:m=>toast(m),estPct:()=>estPct(),render:()=>render()};
+window.VB={get S(){return S},EFF,toast:m=>toast(m),estPct:()=>estPct(),render:()=>render(),relay:(a,x)=>relay(a,x)};
 const b64u=t=>{const p='='.repeat((4-t.length%4)%4),b=(t+p).replace(/-/g,'+').replace(/_/g,'/'),r=atob(b);return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
 function syncWatch(force){
   if(!S.push||!LIVE.on)return;
@@ -1013,6 +1013,7 @@ function homeHTML(){
   const t=tempNow();
   return `
   ${ban}
+  ${window.VBornes&&VBornes.homeCard?VBornes.homeCard():''}
   <section class="card dash ${on?'on':''} ${LIVE.on&&LIVE.data&&LIVE.data.online===false?'off':''}" aria-label="État de la voiture">
     <div class="dash-top">
       <div><div class="dash-car">${(S.carName||'Ma voiture').replace(/</g,'&lt;')}</div>
@@ -1380,7 +1381,7 @@ function setHTML(){
   </section>
   <div class="sgl">Notifications</div>
   <section class="card sgroup">
-    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v61) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
+    ${sRow({ic:'bell',t:'Téléphone verrouillé',sub:S.push?'Actives (v62) : 25, 50, 75, 100 %':'Suivi de la charge, appli fermée',sw:'pushsw',on:S.push})}
     ${S.push?sRow({ic:'send',t:'Tester la notification',act:'pushtest'}):''}
     ${sRow({ic:'flag',t:'Fin de charge',sub:'Quand l\'appli est ouverte',sw:'nfy',on:S.notif})}
     ${sRow({ic:'temp',t:'Température trop haute',sub:'Au-delà de 60 °C',sw:'talert',on:S.tempAlert})}
@@ -1394,7 +1395,7 @@ function setHTML(){
     ${sRow({ic:'flag',t:'Revoir l\'accueil',sub:'Les 3 écrans de bienvenue',act:'onb-again'})}
     ${sRow({ic:'chip',t:'Détails techniques',sub:'Signal, tension, données reçues',v:'tech'})}
   </section>
-  <p class="sver">Voltia · version 61<br><span>BWC Studio · <a href="privacy.html" style="color:inherit">Confidentialité</a></span></p>`;
+  <p class="sver">Voltia · version 62<br><span>BWC Studio · <a href="privacy.html" style="color:inherit">Confidentialité</a></span></p>`;
 }
 // ---------- Accueil à la première ouverture (3 écrans) ----------
 let onbDir=1;

@@ -25,7 +25,7 @@ B=Object.assign({view:'carte',f:{plug:'t2',pmin:0,free:false,dispo:false,h24:fal
 B.f=Object.assign({plug:'t2',pmin:0,free:false,dispo:false,h24:false,pmr:false},B.f);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(B))}catch(e){}};
 
-const M={tk:null,map:null,el:null,marks:null,line:null,me:null,stations:[],byId:{},dyn:{},loading:false,err:'',more:false,zoomOut:false,sel:null,seq:0,sug:[],sugFor:'',plan:null,planning:false,planErr:'',pubForm:false};
+const M={liveForm:false,liveEnd:false,tk:null,map:null,el:null,marks:null,line:null,me:null,stations:[],byId:{},dyn:{},loading:false,err:'',more:false,zoomOut:false,sel:null,seq:0,sug:[],sugFor:'',plan:null,planning:false,planErr:'',pubForm:false};
 
 async function getJSON(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 
@@ -198,7 +198,9 @@ function detailHTML(s){
   </dl>
   <h4>Ton avis</h4><div class="bstars" role="group" aria-label="Ta note">${stars}</div>
   <textarea class="field bnote" id="b-note" rows="2" maxlength="400" placeholder="Note pour toi : accès, câble, piège à éviter…">${esc(n.text||'')}</textarea>
-  ${M.pubForm?pubFormHTML(s,ct,price):'<button class="b-no bwide" data-b="pubopen">J\'ai rechargé ici</button>'}
+  ${B.live?'':M.liveForm?liveFormHTML(s):'<button class="cta bwide" data-b="liveform">Je branche ici</button>'}
+  ${M.pubForm?pubFormHTML(s,ct,price):'<button class="b-no bwide" data-b="pubopen">J\'ai déjà rechargé ici</button>'}
+  <a class="bgo2" href="https://play.google.com/store/search?q=${encodeURIComponent((s.brand||s.op||'recharge').slice(0,40))}&c=apps" target="_blank" rel="noopener">Appli de l'opérateur (${esc((s.brand||s.op||'recharge').slice(0,24))})</a>
   <div class="bgo">${tel?'<a class="bgo2" href="tel:'+esc(tel)+'">Appeler l\'opérateur</a>':''}${mail?'<a class="bgo2" href="mailto:'+esc(mail)+'?subject='+encodeURIComponent('Borne '+(s.pts[0]&&s.pts[0].id||s.id)+' : problème')+'">Signaler un problème</a>':''}</div>
   </section>`;
 }
@@ -210,6 +212,49 @@ function prixHTML(s,ct){
   const cost=P.v!=null?ct.kwh*P.v+(t.min?t.min*ct.min:0):null;
   return'<div class="bprix"><span class="bprix-l">Avant de brancher</span><b class="num">'+big+'</b><span>'+sub+'</span>'+(cost!=null?'<span class="bprix-c">Ta recharge ('+nf(ct.kwh,1)+' kWh) ≈ <b>'+nf(cost,2)+' €</b> · '+nf(home,2)+' € à la maison</span>':'')+'</div>';
 }
+/* ---------- Suivi estimé d'une recharge publique ---------- */
+function liveCalc(L){
+  const S=VB().S,E=VB().EFF,h=Math.max(0,(Date.now()-L.start)/3600000);
+  const need=Math.max(0,(L.to-L.p0)/100*S.cap/E),full=Math.max(0,(100-L.p0)/100*S.cap/E);
+  const kwh=Math.min(full,L.kw*h),pct=Math.min(100,L.p0+kwh*E/S.cap*100),min=h*60;
+  const tTo=L.start+need/Math.max(.5,L.kw)*3600000;
+  const eur=L.price!=null?kwh*L.price+(L.pmin?L.pmin*min:0):null;
+  return{kwh,pct,min,tTo,eur,done:Date.now()>=tTo};
+}
+const hhmm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+function liveHTML(compact){
+  const L=B.live;if(!L)return'';const c=liveCalc(L),prog=Math.min(100,Math.max(0,(c.pct-L.p0)/Math.max(1,L.to-L.p0)*100));
+  const state=c.done?'<b class="blv-ok">'+L.to+' % atteint, d\'après l\'estimation.</b> Vérifie sur le tableau de bord, puis débranche pour éviter les frais d\'occupation.':L.to+' % vers <b>'+hhmm(c.tTo)+'</b>';
+  if(compact)return'<a class="card blive blv-home" href="#bornes" aria-label="Recharge publique en cours"><span class="blv-l">Borne publique · suivi estimé</span><div class="blv-row"><b class="num">≈ '+nf(c.pct)+' %</b><span>'+esc(L.name)+'</span></div><div class="blv-bar"><i style="width:'+prog+'%"></i></div><span class="blv-s">'+state+'</span></a>';
+  return`<section class="card blive" id="b-live" aria-live="polite"><span class="blv-l">Recharge en cours · suivi estimé</span>
+  <div class="blv-row"><b class="num">≈ ${nf(c.pct)} %</b><span>${esc(L.name)}</span></div>
+  <div class="blv-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(prog)}"><i style="width:${prog}%"></i></div>
+  <p class="blv-s">${state}</p>
+  <p class="blv-n">${hm(c.min)} branchée · ≈ ${nf(c.kwh,1)} kWh${c.eur!=null?' · ≈ '+nf(c.eur,2)+' €':''} · ${nf(L.kw,1)} kW</p>
+  ${L.rem?'<p class="blv-n">Rappels sur ton téléphone : '+L.to+' % vers '+hhmm(c.tTo)+(L.idle?', puis libérer la place vers '+hhmm(c.tTo+L.idle*60000):'')+'.</p>':''}
+  ${M.liveEnd?`<div class="bpub"><label>Énergie<input class="field num" id="b-lkwh" type="number" inputmode="decimal" step="0.1" min="0" value="${c.kwh.toFixed(1)}"> kWh</label><label>Payé<input class="field num" id="b-leur" type="number" inputmode="decimal" step="0.01" min="0" value="${c.eur!=null?c.eur.toFixed(2):''}"> €</label><p class="note">Corrige avec le reçu de l'opérateur si tu l'as.</p><div class="two"><button class="b-no" data-b="liveback">Retour</button><button class="cta" data-b="livesave">Enregistrer le ticket</button></div></div>`:`<div class="two"><button class="b-no" data-b="livecancel">Annuler le suivi</button><button class="cta" data-b="liveend">J'ai débranché</button></div>`}
+  <p class="note">Voltia ne peut pas piloter une borne publique : démarre et arrête avec l'appli ou la carte de l'opérateur. Le pourcentage est calculé, pas lu dans la voiture.</p></section>`;
+}
+function liveFormHTML(s){
+  const p0=Math.round(VB().estPct()),st=VB().S;
+  return`<div class="bpub blvf"><b>Suivre cette recharge</b><label>Batterie maintenant<input class="field num" id="b-lp0" type="number" inputmode="numeric" min="0" max="99" value="${p0}"> %</label><label>Objectif<input class="field num" id="b-lto" type="number" inputmode="numeric" min="10" max="100" value="${st.target||80}"> %</label>
+  <label>Rappel pour libérer la place<select id="b-lidle" class="field"><option value="0">Non</option><option value="10" selected>10 min après</option><option value="30">30 min après</option><option value="60">1 h après</option></select></label>
+  <div class="two"><button class="b-no" data-b="liveformno">Annuler</button><button class="cta" data-b="livestart">Démarrer le suivi</button></div></div>`;
+}
+async function liveReminders(){
+  const L=B.live;let items=[];
+  if(L){const c=liveCalc(L);if(!c.done){items.push({at:c.tTo,title:'Recharge : '+L.to+' % (estimé)',body:L.name.slice(0,60)+' : vérifie le tableau de bord et arrête la charge dans l\'appli de l\'opérateur.'});}
+    if(L.idle&&c.tTo+L.idle*60000>Date.now())items.push({at:c.tTo+L.idle*60000,title:'Libère la place',body:'Pense à débrancher et déplacer la voiture, pour éviter les frais d\'occupation.'});}
+  try{await VB().relay('set_pub_reminders',{items});if(L){L.rem=items.length>0;save()}return true}
+  catch(e){if(L){L.rem=false;save();VB().toast('Rappels indisponibles ('+e.message+'). Le suivi reste visible dans Voltia.')}return false}
+}
+function liveRefresh(){
+  if(!B.live)return;
+  document.querySelectorAll('.blive').forEach(el=>{if(M.liveEnd&&el.id==='b-live')return;const h=el.classList.contains('blv-home')?liveHTML(true):liveHTML(false);const t=document.createElement('div');t.innerHTML=h.trim();el.replaceWith(t.firstChild)});
+}
+setInterval(liveRefresh,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)liveRefresh()});
+
 function pubFormHTML(s,ct,price){
   return`<div class="bpub"><label>Énergie<input class="field num" id="b-pkwh" type="number" inputmode="decimal" step="0.1" min="0" value="${nf(ct.kwh,1).replace(',','.')}"> kWh</label><label>Payé<input class="field num" id="b-peur" type="number" inputmode="decimal" step="0.01" min="0" value="${price!=null?(ct.kwh*price).toFixed(2):''}"> €</label>
   <div class="two"><button class="b-no" data-b="pubcancel">Annuler</button><button class="cta" data-b="pubsave">Enregistrer</button></div></div>`;
@@ -293,7 +338,7 @@ function listHTML(){
 function searchHTML(id,ph,val){return'<div class="bsearch"><input class="field" id="b-q-'+id+'" type="search" autocomplete="off" enterkeyhint="search" placeholder="'+ph+'" value="'+esc(val||'')+'" aria-label="'+ph+'"><div class="bsugs" id="b-sug-'+id+'"></div></div>'}
 function inner(){
   const segs=[['carte','Carte'],['trajet','Trajet'],['favoris','Favoris'],['carnet','Carnet']];
-  let h='<div class="toggles seg" role="group" aria-label="Bornes">'+segs.map(([k,l])=>'<button data-b="view" data-v="'+k+'" aria-pressed="'+(B.view===k)+'">'+l+'</button>').join('')+'</div>';
+  let h=liveHTML(false)+'<div class="toggles seg" role="group" aria-label="Bornes">'+segs.map(([k,l])=>'<button data-b="view" data-v="'+k+'" aria-pressed="'+(B.view===k)+'">'+l+'</button>').join('')+'</div>';
   if(B.view==='carte'){
     h+='<div class="brow2">'+searchHTML('map','Ville, adresse…')+'<button class="bme" data-b="me" aria-label="Autour de moi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button></div>'+filtersHTML()+'<div class="bslot" id="b-slot"></div><div id="b-list">'+listHTML()+'</div>';
   }else if(B.view==='trajet'){
@@ -354,6 +399,13 @@ document.addEventListener('click',e=>{
   if(a==='tripdel'){B.trips.splice(+v,1);save();paint();return}
   if(a==='tripshare'&&M.plan){const P=M.plan,wp=P.stops.map(x=>x.s.lat+','+x.s.lon).join('|');
     share('Trajet Voltia',P.from.label+' → '+P.to.label+' : '+nf(P.D)+' km, '+P.stops.length+' arrêt'+(P.stops.length>1?'s':'')+' recharge.','https://www.google.com/maps/dir/?api=1&origin='+P.from.lat+','+P.from.lon+'&destination='+P.to.lat+','+P.to.lon+(wp?'&waypoints='+encodeURIComponent(wp):'')+'&travelmode=driving');return}
+  if(a==='liveend'){M.liveEnd=true;paint();return}
+  if(a==='liveback'){M.liveEnd=false;paint();return}
+  if(a==='livecancel'){B.live=null;M.liveEnd=false;save();liveReminders();paint();VB().toast('Suivi annulé.');return}
+  if(a==='livesave'&&B.live){const L=B.live,k=parseFloat(String((document.getElementById('b-lkwh')||{}).value||'').replace(',','.')),eu=parseFloat(String((document.getElementById('b-leur')||{}).value||'').replace(',','.'));
+    if(!(k>0)){VB().toast('Indique l\'énergie rechargée.');return}
+    B.pub.push({t:Date.now(),id:L.id,name:L.name,kwh:k,eur:eu>=0?eu:0,ann:L.price,own:L.own,home:VB().S.tariff,start:L.start});
+    B.live=null;M.liveEnd=false;save();liveReminders();B.view='carnet';save();paint();VB().toast('Ticket enregistré dans le carnet.');return}
   if(a==='tk'){M.tk=M.tk===+v?null:+v;paint();return}
   if(a==='tkshare'){const x=B.pub.find(y=>String(y.t)===v);if(x)share('Ticket de recharge','Recharge '+x.name+' le '+new Date(x.t).toLocaleDateString('fr-FR')+' : '+nf(x.kwh,2)+' kWh, '+nf(x.eur,2)+' € ('+nf(x.kwh?x.eur/x.kwh:0,3)+' €/kWh)'+(x.ann!=null?', prix annoncé '+nf(x.ann,2)+' €/kWh':'')+'.','');return}
   if(a==='pubdel'){B.pub=B.pub.filter(x=>String(x.t)!==v);save();paint();return}
@@ -361,6 +413,13 @@ document.addEventListener('click',e=>{
   if(a==='fav'){if(B.favs[s.id])delete B.favs[s.id];else B.favs[s.id]={name:s.name,brand:s.brand,addr:s.addr,lat:s.lat,lon:s.lon,i:s.i,pts:s.pts};save();try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}paintList();return}
   if(a==='star'){const n=B.notes[s.id]=B.notes[s.id]||{};n.stars=n.stars===+v?0:+v;n.t=Date.now();save();paintList();return}
   if(a==='share'){share(s.name,s.name+' · '+s.addr,'https://www.google.com/maps/search/?api=1&query='+s.lat+','+s.lon);return}
+  if(a==='liveform'){M.liveForm=true;paintList();return}
+  if(a==='liveformno'){M.liveForm=false;paintList();return}
+  if(a==='livestart'){const g=id=>parseFloat(String((document.getElementById(id)||{}).value||'').replace(',','.'));
+    const p0=g('b-lp0'),to=g('b-lto'),idle=+((document.getElementById('b-lidle')||{}).value||0);
+    if(!(p0>=0&&p0<100&&to>p0&&to<=100)){VB().toast('Vérifie la batterie et l\'objectif.');return}
+    const P=prixRef(s);B.live={id:s.id,name:s.name,start:Date.now(),kw:Math.min(maxKw(s)||B.obc,B.obc),price:P.v,own:P.own,pmin:P.t.min,p0,to,idle,rem:false};
+    M.liveForm=false;M.sel=null;save();paint();const top=()=>{document.getElementById('view').scrollTop=0};setTimeout(top,120);liveReminders().then(()=>{paint();top()});return}
   if(a==='pubopen'){M.pubForm=true;paintList();return}
   if(a==='pubcancel'){M.pubForm=false;paintList();return}
   if(a==='pubsave'){const k=parseFloat(String((document.getElementById('b-pkwh')||{}).value||'').replace(',','.')),eu=parseFloat(String((document.getElementById('b-peur')||{}).value||'').replace(',','.'));
@@ -382,7 +441,11 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.id&&t.id.startsWith('b-q-')&&M.sug.length){e.preventDefault();const b=document.querySelector('#b-sug-'+t.id.slice(4)+' .bsug');if(b)b.click()}});
 
-const css=`:root{--b-libre:#15803d;--b-occupe:#c2410c;--b-hs:#b91c1c;--b-inconnu:#475569}
+const css=`.blive{display:grid;gap:8px;text-decoration:none;color:var(--ink);border:2px solid var(--accent)}.blv-l{font-size:12px;font-weight:700;color:var(--accent-text)}
+.blv-row{display:flex;align-items:baseline;gap:12px}.blv-row b{font-size:34px;line-height:1}.blv-row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.blv-bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}.blv-bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.blv-s{margin:0;font-size:15px}.blv-ok{color:var(--b-libre)}.blv-n{margin:0;font-size:13px;color:var(--muted)}.blvf label{justify-content:space-between}.blvf select{width:auto;min-width:140px}
+:root{--b-libre:#15803d;--b-occupe:#c2410c;--b-hs:#b91c1c;--b-inconnu:#475569}
 :root[data-theme="dark"]{--b-libre:#4ade80;--b-occupe:#fb923c;--b-hs:#f87171;--b-inconnu:#94a3b8}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--b-libre:#4ade80;--b-occupe:#fb923c;--b-hs:#f87171;--b-inconnu:#94a3b8}}
 #b-root{display:flex;flex-direction:column;gap:12px}#b-root>.toggles{margin:0}.bslot{margin:4px -16px}.bmap{height:52vh;min-height:300px;max-height:520px;background:var(--line);z-index:0}
@@ -430,6 +493,6 @@ const css=`:root{--b-libre:#15803d;--b-occupe:#c2410c;--b-hs:#b91c1c;--b-inconnu
 .berr{color:var(--stop)}.bsrc{font-size:12px}`;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
-window.VBornes={html(){return'<div id="b-root">'+inner()+'</div>'},after};
-if(VB()&&VB().S&&VB().S.tab==='map')VB().render();
+window.VBornes={html(){return'<div id="b-root">'+inner()+'</div>'},after,homeCard(){return B.live?liveHTML(true):''}};
+if(VB()&&VB().S&&(VB().S.tab==='map'||B.live))VB().render();
 })();
